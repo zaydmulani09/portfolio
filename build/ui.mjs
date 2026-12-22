@@ -19,15 +19,14 @@ export const when = (iso, text = dateText) => (iso ? `<time datetime="${esc(new 
 
 export const link = (href, text, attrs = '') => `<a href="${esc(href)}"${attrs ? ` ${attrs}` : ''}>${esc(text)}</a>`;
 
-export const THEME_SCRIPT =
-  "document.documentElement.classList.add('js');try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}";
+export const THEME_SCRIPT = "try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}";
 
 const scriptHash = (s) => `'sha256-${createHash('sha256').update(s).digest('base64')}'`;
 
 export function picture(ctx, file, { sizes = '100vw', eager = false, cls = '', alt } = {}) {
   const big = ctx.images.get(file);
   if (!big) return '';
-  const smallName = file.replace(/-(1600|1200)\.webp$/, (m, w) => (w === '1600' ? '-800.webp' : '-600.webp')).replace(/^(p4c\/p4c-\d)\.webp$/, '$1-800.webp');
+  const smallName = file.replace(/-(1600|1200)\.webp$/, (m, w) => (w === '1600' ? '-800.webp' : '-600.webp')).replace('-crop-960.', '-crop-480.').replace(/^(p4c\/p4c-\d)\.webp$/, '$1-800.webp');
   const small = smallName !== file ? ctx.images.get(smallName) : null;
   const srcset = small ? ` srcset="/img/${esc(smallName)} ${small.width}w, /img/${esc(file)} ${big.width}w" sizes="${esc(sizes)}"` : '';
   return `<img${cls ? ` class="${cls}"` : ''} src="/img/${esc(file)}"${srcset} width="${big.width}" height="${big.height}" alt="${esc(alt ?? big.alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">`;
@@ -35,7 +34,7 @@ export function picture(ctx, file, { sizes = '100vw', eager = false, cls = '', a
 
 export function head(ctx, { title, description, path, og, type = 'website', extra = '', jsonld = [] }) {
   const c = ctx.c;
-  const full = title ? `${title} | ${c.identity.name}` : `${c.identity.name}: research, Rust tools and GPU simulations`;
+  const full = title ? `${title} | ${c.identity.name}` : `${c.identity.name}: papers, Rust tools and GPU simulations`;
   const url = `${ORIGIN}${path}`;
   const image = `${ORIGIN}${og || '/og/home.png'}`;
   const frames = [...new Set(ctx.simUrls.map((u) => new URL(u).origin))].join(' ');
@@ -61,8 +60,8 @@ export function head(ctx, { title, description, path, og, type = 'website', extr
 <meta name="description" content="${esc(description)}">
 <meta name="author" content="${esc(c.identity.name)}">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#ddd6c6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#161712" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1d1222" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="${esc(url)}">
 <meta property="og:type" content="${type}">
 <meta property="og:site_name" content="${esc(c.identity.name)}">
@@ -79,147 +78,62 @@ export function head(ctx, { title, description, path, og, type = 'website', extr
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="alternate" type="application/atom+xml" title="Writing" href="/feed.xml">
 <link rel="alternate" type="application/atom+xml" title="Releases" href="/releases.xml">
-<link rel="preload" as="font" type="font/woff2" href="/fonts/hanken-grotesk.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="/fonts/schola.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="/fonts/archivo.woff2" crossorigin>
 <link rel="stylesheet" href="${esc(ctx.assets.css)}">
 <script>${THEME_SCRIPT}</script>
 ${extra}${jsonld.map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`).join('\n')}
 </head>`;
 }
 
+const hash = (s) => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+
+export const oval = (letter, on = false, seed = letter) => `<span class="o m${hash(seed) % 8}${on ? ' on' : ''}" aria-hidden="true"><i>${esc(letter)}</i></span>`;
+
 const NAV = [
-  ['/research/', 'Research'],
-  ['/projects/', 'Projects'],
-  ['/writing/', 'Writing'],
-  ['/#contact', 'Contact'],
+  ['A', '/#sheet', 'The 600 questions'],
+  ['B', '/projects/', 'Projects', '#projects'],
+  ['C', '/research/', 'Papers', '#papers'],
+  ['D', '/#simulations', 'Simulations'],
+  ['E', '/#books', 'Pages for Change'],
+  ['F', '/writing/', 'Writing', '#writing'],
 ];
 
-export function top(ctx, { field = '', path = '' } = {}) {
+export function top(ctx, { path = '' } = {}) {
+  const home = path === '/';
   return `
 <a class="skip" href="#main">Skip to content</a>
-<header class="top ${field}" data-top>
-  <a class="wordmark" href="/"${path === '/' ? ' aria-current="page"' : ''}>${esc(ctx.c.identity.name)}</a>
-  <nav aria-label="Main">${NAV.map(([href, text]) => `<a href="${href}"${path.startsWith(href) && href !== '/#contact' ? ' aria-current="page"' : ''}>${text}</a>`).join('')}</nav>
-  <div class="tools">
-    <button type="button" data-palette-open aria-haspopup="dialog"><span class="wide">Search</span><span class="narrow">Menu</span></button>
-    <button type="button" data-theme-toggle aria-label="Switch between light and dark">Theme</button>
-  </div>
+<header class="strip">
+  <a class="me" href="/"${home ? ' aria-current="page"' : ''}>${esc(ctx.c.identity.name)}</a>
+  <nav aria-label="Main">${NAV.map(([l, href, text, at]) => {
+    const here = !home && !href.includes('#') && path.startsWith(href);
+    return `<a href="${home ? at || href.slice(1) : href}"${here ? ' class="cur"' : ''}${path === href ? ' aria-current="page"' : ''}>${oval(l, false, text)}${text}</a>`;
+  }).join('')}${home ? '' : `<a href="/#find">${oval('S', false, 'find')}Search</a>`}</nav>
 </header>`;
 }
 
 export function foot(ctx) {
   const c = ctx.c;
   const m = ctx.meta;
-  const stale = m.errors.length
-    ? `<p class="stale">Some numbers here are from an earlier build: ${m.errors.map((e) => esc(e.source)).join(', ')} did not answer this time.</p>`
-    : '';
+  const stale = m.errors.length ? ` ${[...new Set(m.errors.map((e) => esc(e.source.split(':')[0])))].join(' and ')} did not answer this time, so some numbers are from an earlier run.` : '';
   return `
-<footer class="foot f-inverse" data-field="f-inverse">
-  <div class="foot-cols">
-    <nav aria-label="Pages">
-      <p>Pages</p>
-      <ul>
-        <li>${link('/', 'Home')}</li>
-        <li>${link('/research/', 'Research')}</li>
-        <li>${link('/projects/', 'Projects')}</li>
-        <li>${link('/writing/', 'Writing')}</li>
-        <li>${link('/archive/', 'Past versions')}</li>
-      </ul>
-    </nav>
-    <div class="h-card">
-      <p>Elsewhere</p>
-      <ul>
-        ${c.identity.links.map((l) => `<li><a class="u-url" rel="me" href="${esc(l.href)}">${esc(l.label)}</a></li>`).join('\n        ')}
-        <li><a class="u-email" rel="me" href="mailto:${esc(c.identity.email)}">${esc(c.identity.email)}</a></li>
-      </ul>
-      <a class="u-url p-name sr-only" href="${ORIGIN}/">${esc(c.identity.name)}</a>
-      <span class="p-locality sr-only">${esc(c.identity.location)}</span>
-    </div>
-    <div>
-      <p>Feeds and data</p>
-      <ul>
-        <li>${link('/feed.xml', 'Writing feed')}</li>
-        <li>${link('/releases.xml', 'Release feed')}</li>
-        <li>${link('/build.json', 'build.json')}</li>
-        <li>${link('/sitemap.xml', 'Sitemap')}</li>
-        <li>${link('https://github.com/zaydmulani09/portfolio', 'Source')}</li>
-      </ul>
-    </div>
-    <div class="foot-note">
-      <p>This page</p>
-      <p>A script fetched every number here from GitHub, Zenodo, Crossref, dev.to, crates.io, npm, Vercel, Hacker News and the Pages for Change site on ${when(m.generatedAt)}, and runs again every six hours. No cookies. Nothing loads from another site until you press Run on a simulation.</p>
-      ${stale}
-    </div>
-  </div>
-  <a class="foot-mark" href="/" aria-label="${esc(c.identity.name)}, home">
-    <svg viewBox="0 0 1000 178" aria-hidden="true" preserveAspectRatio="xMinYMid meet"><text x="0" y="138" textLength="996" lengthAdjust="spacing">${esc(c.identity.name)}</text></svg>
-  </a>
-  <p class="legal">${esc(c.identity.name)}, ${esc(c.identity.location)}. Version ${ctx.c.version.current} of this site.</p>
+<footer class="tick" id="contact">
+  <p class="stop">Stop. This is the end of the ${ctx.path === '/' ? 'site' : 'page'}. You may go back and check your work, or write to <a href="mailto:${esc(c.identity.email)}">${esc(c.identity.email)}</a>.</p>
+  <p class="ln h-card"><a class="u-url p-name" rel="me" href="${ORIGIN}/">${esc(c.identity.name)}</a>${c.identity.links.map((l) => `<a class="u-url" rel="me" href="${esc(l.href)}">${esc(l.label)}</a>`).join('')}</p>
+  <p class="ln">${link('/feed.xml', 'Writing feed')}${link('/releases.xml', 'Release feed')}${link('/archive/', 'Older versions of this site')}${link('https://github.com/zaydmulani09/portfolio', 'How it is built')}<button type="button" data-theme-toggle>${oval('D', false, 'dark')}<span>Dark paper</span></button></p>
+  <p class="fine">A script reads GitHub and the other sources every six hours and rebuilds this page. The last run was ${when(m.generatedAt)}.${stale} There are no cookies. Nothing loads from another site until you start a simulation.</p>
 </footer>
-<dialog class="palette" data-palette aria-label="Search this site">
-  <form method="dialog">
-    <label class="sr-only" for="palette-q">Search pages, papers, projects and posts</label>
-    <input id="palette-q" type="search" autocomplete="off" spellcheck="false" placeholder="Search pages, papers, projects, posts">
-    <ul role="listbox" aria-label="Results"></ul>
-    <p class="palette-hint">Enter opens. Esc closes.</p>
-  </form>
-</dialog>
 <script src="${esc(ctx.assets.js)}" defer></script>`;
 }
 
 export function layout(ctx, opts, body) {
   return `${head(ctx, opts)}
-<body${opts.bodyClass ? ` class="${opts.bodyClass}"` : ''}>${top(ctx, opts)}
+<body>${top(ctx, opts)}
 <main id="main">
 ${body}
-</main>
-${foot(ctx)}${opts.scripts || ''}
+${foot({ ...ctx, path: opts.path })}
+</main>${opts.scripts || ''}
 </body>
 </html>
 `;
-}
-
-export function pageHead({ title, lead = '', small = '', long = false }) {
-  return `<header class="page-head">
-  <h1${long ? ' class="long"' : ''} data-rise>${title}</h1>
-  ${lead ? `<p class="lead" data-rise>${lead}</p>` : ''}
-  ${small ? `<p class="page-meta" data-rise>${small}</p>` : ''}
-</header>`;
-}
-
-const KINDS = [
-  ['commit', 'commit'],
-  ['pr', 'pull request'],
-  ['issue', 'issue'],
-  ['review', 'review'],
-  ['other', 'other contribution'],
-];
-
-const stamp = (day) => fmt(`${day}T00:00:00Z`, { month: 'short', day: 'numeric' });
-
-export function pulseBars(p) {
-  if (!p?.series?.length) return '';
-  const peak = Math.max(...p.series.map((d) => d.count), 1);
-  const bars = p.series
-    .map((d) => {
-      const h = d.count ? Math.max(6, Math.round((d.count / peak) * 100)) : 2;
-      const bits = KINDS.filter(([k]) => d.parts[k] > 0).map(([k, one]) => plural(d.parts[k], one));
-      const label = d.count ? `${bits.join(', ')} on ${stamp(d.day)}${d.partial ? ' so far' : ''}` : `nothing on ${stamp(d.day)}`;
-      const segs = KINDS.filter(([k]) => d.parts[k] > 0)
-        .map(([k]) => `<i class="seg-${k}" style="flex-grow:${d.parts[k]}"></i>`)
-        .join('');
-      return `<span class="bar" style="--h:${h}" title="${esc(label)}">${segs}</span>`;
-    })
-    .join('');
-  const mix = KINDS.filter(([k]) => p.parts[k] > 0)
-    .map(([k, one]) => plural(p.parts[k], one))
-    .join(', ');
-  const quiet = p.series.filter((d) => !d.count && !d.partial).length;
-  const read = `${plural(p.total, 'contribution')} in the last ${p.days} days: ${mix}.${quiet ? ` ${plural(quiet, 'day')} with none.` : ''}`;
-  const legend = KINDS.filter(([k]) => p.parts[k] > 0)
-    .map(([k, one]) => `<span><i class="seg-${k}"></i>${k === 'other' ? 'Private and other' : `${one[0].toUpperCase()}${one.slice(1)}s`}</span>`)
-    .join('');
-  return `<div class="bars" role="img" aria-label="${esc(`${read} ${stamp(p.series[0].day)} to ${stamp(p.series.at(-1).day)}.`)}">${bars}</div>
-  <p class="bars-axis"><span>${esc(stamp(p.series[0].day))}</span><span>${esc(stamp(p.series.at(-1).day))}, today</span></p>
-  <p class="bars-legend">${legend}</p>
-  <p class="bars-read">${esc(read)}</p>`;
 }
