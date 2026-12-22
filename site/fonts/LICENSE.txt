@@ -1,0 +1,6 @@
+schola.woff2, schola-bold.woff2 and schola-italic.woff2 are subsets of TeX Gyre Schola
+by GUST e-foundry (B. Jackowski and J. M. Nowacki), under the GUST Font License:
+https://www.gust.org.pl/projects/e-foundry/licenses
+
+archivo.woff2 is a subset of Archivo by Omnibus-Type, under the SIL Open Font License 1.1:
+https://openfontlicense.org
