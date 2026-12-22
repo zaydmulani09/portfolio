@@ -119,7 +119,7 @@ summary:hover{text-decoration:underline;text-decoration-color:var(--drop);text-u
 .pass{columns:2;column-gap:56px;margin-bottom:46px}
 section:has(>.pass:last-child) .pass{margin-bottom:0}
 .pass article{break-inside:avoid;margin-bottom:30px}
-.pass h3{line-height:1.2}
+.pass h2,.pass h3{font-size:22px;line-height:1.2}
 .pass p{margin:8px 0 0}
 .ln{display:flex;gap:5px 18px;flex-wrap:wrap;align-items:baseline}
 .figs{display:grid;grid-template-columns:1fr 1fr;gap:34px 36px}

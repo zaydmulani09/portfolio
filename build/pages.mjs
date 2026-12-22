@@ -168,10 +168,10 @@ function paperLinks(p) {
   return `<p class="ln"><small>${dateText(p.date)}</small>${p.pdf ? link(p.pdf, 'PDF') : ''}${link(doiUrl(p.doi), 'Zenodo')}${p.ssrn ? link(ssrnUrl(p.ssrn), 'SSRN') : ''}${p.repo ? link(`https://github.com/zaydmulani09/${p.repo}`, 'Code and data') : ''}</p>`;
 }
 
-function paperList(ctx) {
+function paperList(ctx, tag = 'h3') {
   const o = ctx.c.ongoing;
-  return `<div class="pass">${ctx.papers.map((p) => `<article><h3><a href="/research/${esc(p.slug)}/">${esc(p.short)}</a></h3><p>${esc(p.gist)}</p>${paperLinks(p)}</article>`).join('\n')}
-<article><h3><a href="/research/${esc(o.slug)}/">${esc(o.title)}</a></h3><p>${esc(o.gist)}</p><p class="ln"><small>${esc(o.status)}</small></p></article></div>`;
+  return `<div class="pass">${ctx.papers.map((p) => `<article><${tag}><a href="/research/${esc(p.slug)}/">${esc(p.short)}</a></${tag}><p>${esc(p.gist)}</p>${paperLinks(p)}</article>`).join('\n')}
+<article><${tag}><a href="/research/${esc(o.slug)}/">${esc(o.title)}</a></${tag}><p>${esc(o.gist)}</p><p class="ln"><small>${esc(o.status)}</small></p></article></div>`;
 }
 
 const MATH_A = `<math display="block"><msubsup><mi>A</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>max</mi></msubsup><mo>=</mo><msub><mi>w</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>&#8290;</mo><msub><mi>k</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></math>`;
@@ -218,7 +218,7 @@ export function researchIndex(ctx) {
   const body = `
 <section class="tick">
   ${head('Papers', esc(c.research.lead), '', 'h1')}
-  ${paperList(ctx)}
+  ${paperList(ctx, 'h2')}
 </section>
 <section class="tick" id="predictions">
   ${head('My predictions, graded', `Each one was written down before the result existed, and the files in the repositories have their own commit dates. ${tally(all)} Open a line to see what the data said.`)}
