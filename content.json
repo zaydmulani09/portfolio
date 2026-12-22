@@ -215,5 +215,67 @@
     "Local decision-boundary stability",
     "A rerun of the reference",
     "Micro-batch 7 differs"
-  ]
+  ],
+  "star": {
+    "title": "Tune a star",
+    "line": "A real star that looks like noise until you find the right length of loop.",
+    "how": "These dots are the brightness of one real star. It dims on a fixed schedule, but the telescope only looked now and then, so you cannot see it. Cut the dots into pieces of equal length and stack them. At the right length a shape appears. Move the slider.",
+    "body": [
+      [
+        "What the shape is",
+        "It looks like two stars circling each other, tilted so that each one passes in front of the other once per loop. They are too close together to see as two. When the one with the brighter surface is covered you get the deep dip, and half a loop later you get the shallow one.",
+        "The light also changes between the dips. That happens when two stars sit so close that gravity pulls them out of round."
+      ],
+      [
+        "How I got here",
+        "A study from 2020 lists stars that might vary, without saying what kind they are. I took the 8,488 brightest and clearest ones, checked which were already in a catalog, and looked closely at the rest. This star was one of those left.",
+        "The study gives 0.7918 days for it. That is half of what I get. At half the length the two dips land on top of each other, and you only notice the mistake because one is deeper."
+      ],
+      [
+        "Where it stands",
+        "I sent it to the International Variable Star Index on November 10, 2026. Their moderators check each submission before they list it."
+      ]
+    ],
+    "facts": [
+      [
+        "Name I sent in",
+        "MULANI V1"
+      ],
+      [
+        "In the 2020 study",
+        "ZTFJ055945.21+230915.5"
+      ],
+      [
+        "Position",
+        "05 59 45.22, +23 09 15.5"
+      ],
+      [
+        "Type",
+        "EB, an eclipsing pair"
+      ],
+      [
+        "One loop",
+        "1.583392 days"
+      ],
+      [
+        "Light",
+        "Red filter, magnitude 13.72 at its brightest"
+      ]
+    ],
+    "credit": "I did not take the measurements. They come from the Zwicky Transient Facility, a camera on a telescope at Palomar Observatory, and are public at IRSA.",
+    "links": [
+      [
+        "ZTF data",
+        "https://irsa.ipac.caltech.edu/Missions/ztf.html"
+      ],
+      [
+        "The 2020 study",
+        "https://doi.org/10.3847/1538-4365/ab9cae"
+      ],
+      [
+        "Variable Star Index",
+        "https://vsx.aavso.org/"
+      ]
+    ]
+  }
 }

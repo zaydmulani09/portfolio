@@ -124,7 +124,7 @@ async function main() {
 
   const tag = async (f) => createHash('sha1').update(await readFile(join(dist, f))).digest('hex').slice(0, 8);
   const assets = { css: `/styles.css?v=${await tag('styles.css')}` };
-  for (const [k, f] of [['js', 'app'], ['sheet', 'sheet'], ['split', 'split'], ['flip', 'flip'], ['plug', 'plug'], ['explorer', 'explorer']]) assets[k] = `/${f}.js?v=${await tag(`${f}.js`)}`;
+  for (const [k, f] of [['js', 'app'], ['sheet', 'sheet'], ['split', 'split'], ['flip', 'flip'], ['plug', 'plug'], ['star', 'star'], ['explorer', 'explorer']]) assets[k] = `/${f}.js?v=${await tag(`${f}.js`)}`;
 
   const meta = {
     generatedAt: new Date().toISOString(),
@@ -176,6 +176,7 @@ async function main() {
   page('/research/', pages.researchIndex(ctx), { file: 'research', title: 'Papers', sub: `${papers.length} preprints and a draft` });
   for (const p of papers) page(`/research/${p.slug}/`, pages.paperPage(ctx, p), { file: `research-${p.slug}`, title: p.short, sub: p.sub, kind: 'Paper' });
   page(`/research/${c.ongoing.slug}/`, pages.ongoingPage(ctx), { file: `research-${c.ongoing.slug}`, title: c.ongoing.title, sub: c.ongoing.sub, kind: 'Draft' });
+  page('/star/', pages.starPage(ctx), { file: 'star', title: c.star.title, sub: c.star.line });
   page('/projects/', pages.projectsIndex(ctx), { file: 'projects', title: 'Projects', sub: `${projectPages.length} of them, newest first` });
   projectPages.forEach((e, i) => page(`/projects/${e.r.name}/`, pages.projectPage(ctx, e, projectPages[i - 1], projectPages[i + 1]), { file: `projects-${e.r.name}`, title: e.title, sub: e.p.one, kind: 'Project' }));
   page('/writing/', pages.writingIndex(ctx), { file: 'writing', title: 'Writing', sub: `${posts.length} posts` });

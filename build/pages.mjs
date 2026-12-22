@@ -103,6 +103,7 @@ export function home(ctx) {
     ['Paper', '/research/same-file-different-answers/', 'Same File, Different Answers'],
     ['Tool', '/projects/mnemo/', `mnemo${star ? `, ${num(star.stars)} stars` : ''}`],
     ['Simulation', '/projects/slimeroute/', 'slimeroute'],
+    ['Star', '/star/', 'Tune it yourself'],
     ['Nonprofit', '#books', 'Pages for Change'],
   ];
   const body = `
@@ -342,6 +343,20 @@ export function ongoingPage(ctx) {
   return layout(ctx, { title: o.title, description: o.gist, path: `/research/${o.slug}/`, og: `/og/research-${o.slug}.png`, type: 'article', scripts: script(ctx.assets.explorer) }, body);
 }
 
+export function starPage(ctx) {
+  const s = ctx.c.star;
+  const body = `
+<section class="tick" id="demo">
+  ${head(esc(s.title), esc(s.how), '', 'h1')}
+  <div id="star"><noscript><p>This part needs JavaScript.</p></noscript></div>
+</section>
+<section class="tick"><div class="read"><div class="prose">
+  ${s.body.map(([h, ...text]) => `<h2>${esc(h)}</h2>${text.map((t) => `<p>${esc(t)}</p>`).join('')}`).join('\n  ')}
+</div><aside class="facts"><dl>${s.facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v).replace('1+', '1<wbr>+')}</dd></div>`).join('')}</dl></aside></div>
+<p class="fine">${esc(s.credit)} ${s.links.map(([t, u]) => link(u, t)).join(', ')}.</p></section>`;
+  return layout(ctx, { title: s.title, description: s.line, path: '/star/', og: '/og/star.png', scripts: script(ctx.assets.star) }, body);
+}
+
 export function projectsIndex(ctx) {
   const pages = ctx.projectPages;
   const langs = ['All', 'Rust', 'TypeScript', 'Python', 'Other'];
@@ -564,6 +579,7 @@ export function searchIndex(ctx) {
     { t: c.ongoing.title, u: `/research/${c.ongoing.slug}/`, d: c.ongoing.gist, s: 'paper research draft' },
     ...ctx.projectPages.map((x) => ({ t: x.title, u: pageOf(x.r.name), d: sentence(x.title, x.p.one) || x.p.one, s: `project ${x.r.language} ${(x.r.topics || []).join(' ')}` })),
     ...(ctx.data.posts || []).map((p) => ({ t: p.title, u: `/writing/${p.slug}/`, d: '', s: `post writing blog ${(p.tags || []).join(' ')}` })),
+    { t: ctx.c.star.title, u: '/star/', d: ctx.c.star.line, s: 'star astronomy space variable binary light curve ztf demo' },
     { t: 'Pages for Change', u: '/#books', d: 'The student nonprofit I founded.', s: 'books nonprofit charity p4c' },
     { t: 'Email me', u: mail, d: c.identity.email, s: 'contact email hire internship address' },
     ...c.identity.links.map((l) => ({ t: l.label, u: l.href, d: '', s: 'contact profile social' })),

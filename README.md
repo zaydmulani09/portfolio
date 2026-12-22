@@ -31,6 +31,7 @@ site/sheet.js         the 600 answers
 site/split.js         one answer splitting under different settings
 site/flip.js          the gzip file you can break and repair
 site/plug.js          what a power cut can leave on a disk
+site/star.js          a real star you tune until its dips show up
 site/                 static assets copied into dist/
 site/v/<n>/           earlier versions, frozen
 ```
