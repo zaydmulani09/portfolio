@@ -86,6 +86,7 @@ export function cleanLine(raw, name = '', max = 170) {
     .replace(/\(\s*\)/g, '')
     .replace(/\s+/g, ' ')
     .replace(/^[\s,;:.|-]+|[\s,;:.|-]+$/g, '');
+  s = s.replace(/^(an? [\w./ -]{2,30}), ([a-z]{3,}s) (?!(?:for|and|or|with|in|on|to|from) )/i, '$1 that $2 ');
   const asks = s.endsWith('?');
   s = fit(s, max);
   if (asks && !s.endsWith('?')) return '';

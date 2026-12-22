@@ -20,6 +20,9 @@ for (const [raw, name, want] of lines) {
   else assert.equal(got, want);
 }
 
+assert.equal(cleanLine('🌊 A powerful, blazing-fast CLI — seamlessly reads NOAA tide tables and prints the next low tide for a beach!!', 'tidewatch'), 'A CLI that reads NOAA tide tables and prints the next low tide for a beach.');
+assert.equal(cleanLine('A CLI, tools for sailors', 'x'), 'A CLI, tools for sailors.');
+
 const long = cleanLine('A tool that watches a folder and '.repeat(12), 'x');
 assert(long.length <= 172 && long.endsWith('.'), long);
 assert.equal(cleanName('my__cool_repo'), 'my-cool-repo');
