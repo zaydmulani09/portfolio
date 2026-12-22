@@ -2,10 +2,10 @@
   {
     "repo": "mnemo",
     "kind": "tool",
-    "one": "Local memory sidecar for LLM apps: entity extraction, a SQLite knowledge graph, and scored retrieval.",
+    "one": "mnemo gives LLM apps a local memory that carries over between sessions.",
     "body": [
-      "mnemo is a local sidecar service that gives an LLM pipeline memory between sessions. I built it for developers who run their own pipelines and want structured memory they control, with no cloud dependency. You post conversation turns or documents to it, and later ask it for context to inject into the next prompt. It works with Ollama, OpenAI, Anthropic, or any OpenAI-compatible API.",
-      "On ingest, the configured LLM extracts entities and the relationships between them. Entities are deduplicated by name and type, aliases are merged, and everything is written to SQLite while an in-memory petgraph graph is updated. Retrieval runs six stages: full-text chunk search, entity name search, breadth-first graph expansion, a relation filter, scoring and ranking, and assembly of a context_prompt string. Graph-expanded results score at 0.5x so direct matches rank first.",
+      "mnemo runs next to an LLM pipeline and gives it memory between sessions, with no cloud dependency. You post conversation turns or documents to it, and later ask it for context to inject into the next prompt. I built it for developers who run their own pipelines and want structured memory they control. It works with Ollama, OpenAI, Anthropic, or any OpenAI-compatible API.",
+      "On ingest, the configured LLM extracts entities and the relationships between them. Duplicates are merged by name and type, and the result goes into SQLite and an in-memory petgraph graph. Retrieval searches chunk text and entity names, then expands outward through the graph. Filtering and scoring follow, and the last of the six stages assembles a context_prompt string. Graph-expanded results score at 0.5x so direct matches rank first.",
       "The workspace has four Rust crates: the core library, an Axum REST API, a CLI that talks to that API, and a benchmark binary with 12 suites. The README lists 122 Rust tests and 21 Python SDK tests."
     ],
     "facts": [
@@ -23,11 +23,11 @@
   {
     "repo": "vecdb",
     "kind": "library",
-    "one": "Embeddable vector database in Rust with HNSW, BM25, hybrid, and filtered search, run in-process.",
+    "one": "vecdb is a vector database that runs inside a Rust program, with no server to manage.",
     "body": [
-      "vecdb is a vector database you link into a Rust program the way you would link SQLite. I wanted vector search with no server, daemon, or container: add the crate, point it at a directory, and query in-process. It stores float32 vectors with JSON metadata on disk and suits applications that need search inside one process and do not rebuild their index often.",
-      "Dense search uses HNSW through the instant-distance crate, with cosine, euclidean, and dot metrics and SIMD distance kernels. Sparse search is a built-in BM25 inverted index, and hybrid queries fuse the two by weighted sum or reciprocal-rank fusion. Filters are pushed down onto JSON metadata, with optional indexed payload fields. Writes go through a write-ahead log with crash recovery, metadata lives in bundled SQLite, and a collection can opt into int8 or 1-bit quantization.",
-      "I benchmarked it on SIFT against qdrant, chroma, and pgvector and kept the rows where it loses. The first 1M build took 3.2 hours. Adding a SIMD Euclidean kernel brought that to 2.5 hours. Compiling with target-cpu=native made the build slower on my 15 W laptop CPU, so the portable build stayed."
+      "You link vecdb into a Rust program the way you would link SQLite. I wanted vector search without a server or a container, so you add the crate and point it at a directory, and queries run in-process. It stores float32 vectors with JSON metadata on disk. It suits applications that search inside one process and rarely rebuild their index.",
+      "Dense search uses HNSW through the instant-distance crate, with SIMD distance kernels. Cosine and euclidean metrics are supported, and so is dot product. Sparse search is a built-in BM25 inverted index, and hybrid queries fuse the two by weighted sum or reciprocal-rank fusion. Filters are pushed down onto JSON metadata, with optional indexed payload fields. Writes go through a write-ahead log with crash recovery. Metadata lives in bundled SQLite, and a collection can opt into int8 or 1-bit quantization.",
+      "My SIFT benchmark runs it against qdrant and chroma, and also against pgvector. I kept the rows where it loses. The first 1M build took 3.2 hours, and a SIMD Euclidean kernel brought that down to 2.5 hours. Compiling with target-cpu=native made the build slower on my 15 W laptop CPU, so the portable build stayed."
     ],
     "facts": [
       ["SIFT 1M, ef_construction=200", "recall@10 0.9832, build 8928.4 s (2.5h)"],
@@ -44,10 +44,10 @@
   {
     "repo": "logjar",
     "kind": "tool",
-    "one": "Searchable compressed log archives: lossless, smaller than xz, and grep-able without unpacking.",
+    "one": "logjar packs log files into small archives that you can search without unpacking.",
     "body": [
-      "logjar packs log files into an archive that stays searchable. I built it for the gap between compressed logs you have to inflate with zgrep and a search cluster whose index is bigger than the logs. It ships as one static binary and an embeddable Rust library, keeps archives byte-for-byte lossless, and supports appends, live ingest, and crash recovery.",
-      "Each line is split into an optional timestamp, a template of static text with typed holes, and variables. Segments of 32 MiB store templates, a dictionary of non-numeric variables, and delta-coded variable columns in separate zstd blocks. A query compiles to a position automaton that is run symbolically over each template. If no accepting state is reachable, no line of that template can match, so it is skipped without decoding. A footer index skips segments by stream and time range.",
+      "Searching gzipped logs with zgrep means inflating all of them, and a search cluster keeps an index bigger than the logs. I built logjar for the gap between those two. Archives are byte-for-byte lossless, and you can append to them or feed them live. It ships as one static binary and an embeddable Rust library, and it recovers after a crash.",
+      "Each line is split into a template of static text with typed holes and the variables that fill them, plus an optional timestamp. Within a 32 MiB segment, the templates and a dictionary of non-numeric variables sit in separate zstd blocks, apart from the delta-coded variable columns. A query compiles to a position automaton that is run symbolically over each template. If no accepting state is reachable, no line of that template can match, so it is skipped without decoding. A footer index skips segments by stream and time range.",
       "The idea follows the CLP and LogGrep papers, with my own file format and pruning algorithm. Pruning only over-approximates, so it cannot hide a match. I test that property directly on random templates, and end to end against a naive scan with random globs, regexes, time windows, and appends. Every search count in the benchmark was checked against GNU grep."
     ],
     "facts": [
@@ -65,11 +65,11 @@
   {
     "repo": "phaedra",
     "kind": "tool",
-    "one": "Coverage-guided fuzzer for network protocols and binary formats with LLM-generated seed inputs.",
+    "one": "Phaedra fuzzes network protocols and file parsers, using a local LLM to write the first test inputs.",
     "body": [
-      "Phaedra is a fuzzer for services that speak custom binary protocols. I built it for the case where you have no corpus of real traffic and would otherwise start from random bytes and spend hours getting past the first length check. You describe what the target parses in plain English, and a local Ollama model generates a structured starting corpus. It can also drive existing cargo-fuzz libFuzzer harness binaries.",
-      "Coverage comes from SanCov edge bitmaps in a 65536-slot shared memory region, cleared before each execution and compared against earlier runs. The mutator has 18 strategies picked by weighted random choice, with weights that rise when a strategy yields corpus-worthy inputs and decay slowly. A TOML schema describes fields such as u32_be, lp_bytes16_be, and magic, and with a schema loaded 30% of mutations work at the field level. Crashes are deduplicated by signal and input fingerprint and stored in SQLite.",
-      "The repo includes three built-in demo targets, each with a known bug: an HTTP Content-Length overflow, a TLV length-prefix bounds error, and an escape-handling slip in a hand-rolled JSON parser. The README says all three crash within seconds on the first run."
+      "Phaedra is a fuzzer for services that speak custom binary protocols. I built it for the case where you have no corpus of real traffic and would otherwise start with random bytes and spend hours getting past the first length check. You describe what the target parses in plain English, and a local Ollama model generates a structured starting corpus. It can also drive existing cargo-fuzz libFuzzer harness binaries.",
+      "Coverage comes from SanCov edge bitmaps in a 65536-slot shared memory region, cleared before each execution and compared against earlier runs. The mutator picks among 18 strategies by weighted random choice. A strategy's weight rises when it yields inputs worth keeping and decays slowly otherwise. A TOML schema can describe fields such as u32_be and lp_bytes16_be, and with one loaded 30% of mutations work at the field level. Crashes are deduplicated by signal and input fingerprint and stored in SQLite.",
+      "The repo includes three demo targets, each with a known bug. One has an HTTP Content-Length overflow and another has a TLV length-prefix bounds error. The last is a hand-rolled JSON parser with an escape-handling slip. The README says all three crash within seconds on the first run."
     ],
     "facts": [
       ["Mutation strategies", "18"],
@@ -85,11 +85,11 @@
   {
     "repo": "adya",
     "kind": "tool",
-    "one": "Black-box transactional isolation checker, a native Rust take on the approach behind Jepsen's Elle.",
+    "one": "adya reads a database's transaction history and reports which isolation guarantees it broke.",
     "body": [
-      "adya reads a history of transactions a database executed and reports which isolation guarantees held, with a step-by-step proof for each violation. I built it for people who want Elle-style checking in CI without a JVM or a Clojure toolchain. It ships as one native binary and a Rust library, reads Elle's history formats, and includes a workload runner for SQLite, Postgres, MySQL, or any database driven from a subprocess.",
-      "It pairs invocations with completions, infers version orders (for list-append, each key's longest read), and reports anomalies that need no graph, such as aborted and intermediate reads. It then builds Adya's dependency graph of ww, wr, and rw edges, checks each model's forbidden subgraph for nontrivial strongly connected components, and runs a breadth-first search over (transaction, path-state) pairs to find the shortest cycle of each anomaly class, such as G-single or G2-item.",
-      "CI holds the checker to three standards: the expected results shipped with elle-cli, a live differential run against the JVM Elle on random histories, and a simulated database with known isolation levels. Against real databases it reproduced Jepsen's 2023 finding that MySQL REPEATABLE READ permits lost updates and read skew."
+      "adya reads a history of transactions a database executed and reports which isolation guarantees held, with a step-by-step proof for each violation. It follows the approach of Jepsen's Elle, and I wrote it for people who want that kind of checking in CI without a JVM or a Clojure toolchain. It ships as one native binary and a Rust library. It reads Elle's history formats and includes a workload runner for SQLite, Postgres, MySQL, or any database driven from a subprocess.",
+      "The checker first pairs invocations with completions and infers version orders (for list-append, each key's longest read). Some anomalies, such as aborted and intermediate reads, need no graph and are reported right away. For the rest it builds Adya's dependency graph between transactions and checks each model's forbidden subgraph for nontrivial strongly connected components. A breadth-first search over (transaction, path-state) pairs then finds the shortest cycle of each anomaly class, such as G-single or G2-item.",
+      "CI compares it with the expected results shipped with elle-cli and runs it live against the JVM Elle on random histories. It also has to agree with a simulated database whose isolation levels are known. Against real databases it reproduced Jepsen's 2023 finding that MySQL REPEATABLE READ permits lost updates and read skew."
     ],
     "facts": [
       ["Elle expected-result cases matched", "all 56 list-append and rw-register cases"],
@@ -106,11 +106,11 @@
   {
     "repo": "unsynced",
     "kind": "tool",
-    "one": "Crash-consistency explorer that enumerates the disk states a power loss can leave and names the missing fsync.",
+    "one": "unsynced simulates power loss to find the missing fsync that would cost a program its data.",
     "body": [
-      "unsynced records what a program does to a directory, works out the on-disk states a power loss could leave behind, and runs your checker against each one. I built it for people who write storage code and want to know whether an acknowledged write survives a crash. Earlier tools such as ALICE are unmaintained, and kernel-level testers target file systems instead of applications. It is a single binary and a Rust library.",
-      "The CLI traces a workload with strace; a Rust Recorder captures operations in-process. Operations replay on an inode-level model and split into micro-ops a file system may persist independently: directory-entry changes, block-sized write chunks, and size changes, each tagged with the fsync that makes it durable. At every crash point it enumerates the subsets a persistence model allows (posix or ext4), deduplicates by content, runs the checker in parallel, and minimizes each failure to the lost operations that cause it.",
-      "The SQLite case study was the real test. Told nothing about SQLite, unsynced found that a commit in rollback-journal mode with synchronous=FULL can be lost because the journal unlink is not durable, which is the gap synchronous=EXTRA closes. Every verdict across the five journal and synchronous settings matched SQLite's documentation. CI reruns the study on every push."
+      "unsynced records what a program does to a directory and works out the on-disk states a power loss could leave behind. It then runs your checker against each one. I built it for people who write storage code and want to know whether an acknowledged write survives a crash. Earlier tools such as ALICE are unmaintained, and kernel-level testers target file systems instead of applications.",
+      "The CLI traces a workload with strace, and a Rust Recorder captures operations in-process. Operations replay on an inode-level model and split into micro-ops a file system may persist independently, such as directory-entry changes and block-sized write chunks. Each is tagged with the fsync that makes it durable. At every crash point unsynced enumerates the subsets a persistence model allows (posix or ext4) and runs the checker on them in parallel. Each failure is minimized to the lost operations that cause it.",
+      "I ran it on SQLite without telling it anything about SQLite. It found that a commit in rollback-journal mode with synchronous=FULL can be lost because the journal unlink is not durable, which is the gap synchronous=EXTRA closes. Every verdict across the five journal and synchronous settings matched SQLite's documentation. CI reruns the study on every push."
     ],
     "facts": [
       ["SQLite, journal_mode=delete, synchronous=full", "101 ops, 102 crash points, 570 unique crash states checked; 5 rejected, 1 distinct vulnerability"],
@@ -119,7 +119,7 @@
       ["Recovery crash states, wal / full", "4000 (stopped by --max-states), clean"],
       ["2,000 appends with an fsync every 50", "about 20 s (82k unique states) before the checker runs"]
     ],
-    "limits": "Tracing arbitrary programs needs Linux and strace, writes through mmap are not modeled, and beyond 10 in-flight micro-ops per crash point the search samples, so a clean report falls short of a proof.",
+    "limits": "Tracing arbitrary programs needs Linux and strace, and writes through mmap are not modeled. Beyond 10 in-flight micro-ops per crash point the search samples, so a clean report falls short of a proof.",
     "install": "cargo install unsynced",
     "links": { "demo": null, "crate": "unsynced", "npm": null, "docs": "https://docs.rs/unsynced" },
     "sourceNotes": "First fact: README.md, opening console example. 656, 1132 and 4000 states: README.md, 'Case study: SQLite' (both tables; SQLite 3.45, posix model). 20 s and 82k states: README.md, Limitations (Scale). Limits: README.md, Limitations (Frontends and Search). Install and links: README.md, Install and badges; unsynced 0.1.0 is on crates.io with this repo as its source."
@@ -127,11 +127,11 @@
   {
     "repo": "tailite",
     "kind": "tool",
-    "one": "Row-level change data capture for any SQLite database, read from the WAL by a separate process.",
+    "one": "tailite reports row changes in a SQLite database without touching the program that writes to it.",
     "body": [
-      "tailite reports which rows were inserted, updated, and deleted in a SQLite database, with before and after values, from outside the process that writes it. I built it because SQLite's update hooks and session extension only work inside the writer, and trigger-based capture changes the schema. The writing application needs no triggers, extension, or restart. Uses include watching what an app writes, feeding a search index, and auditing a database you do not own.",
-      "It reads the write-ahead log and accepts frames only when SQLite's own recovery would: matching salts, an unbroken checksum chain, and a commit frame. A read transaction held as a pin, rotated forward each poll, keeps checkpoints from overwriting frames or before-images it still needs. A page index maps b-tree pages to tables and is maintained per commit by walking from changed pages to their roots. Rows are diffed by rowid, or by primary key for WITHOUT ROWID tables.",
-      "Tests drive real SQLite: thousands of random transactions are replayed into a mirror that must equal SELECT * of every table after every poll. A concurrency test has a writer thread committing and checkpointing while the tail polls. With the pin disabled it failed on every run I tried, with vanished frames, wrong before-images, and duplicate inserts."
+      "tailite watches a SQLite database and reports each changed row, with before and after values, while running outside the process that writes it. SQLite's own update hooks and session extension only work inside the writer, and trigger-based capture changes the schema. With tailite the writing application needs no extension and no restart. You could use it to feed a search index or to audit a database you do not own.",
+      "It reads the write-ahead log and accepts frames only when SQLite's own recovery would. A read transaction held as a pin, rotated forward each poll, keeps checkpoints from overwriting frames or before-images it still needs. A page index maps b-tree pages to tables, and each commit updates it by walking up the tree above the changed pages. Rows are diffed by rowid, or by primary key for WITHOUT ROWID tables.",
+      "Tests drive real SQLite: thousands of random transactions are replayed into a mirror that must equal SELECT * of every table after every poll. A concurrency test has a writer thread committing and checkpointing while the tail polls. With the pin disabled it failed on every run I tried, with vanished frames and wrong before-images."
     ],
     "facts": [
       ["Attach (index 40 MB)", "~45 ms"],
@@ -140,7 +140,7 @@
       ["20k random updates", "0.66 s (~30k events/s); SQLite writing them took 0.89 s"],
       ["20k random deletes", "1.7 s (~11k events/s); SQLite writing them took 2.6 s"]
     ],
-    "limits": "watch needs WAL mode, changes are the net effect of each transaction, and changes committed while tailite is not running are not reported because there is no resumable position yet.",
+    "limits": "The watch command needs WAL mode, and each change is the net effect of a transaction. Changes committed while tailite is not running are not reported, because there is no resumable position yet.",
     "install": "cargo install tailite",
     "links": { "demo": null, "crate": "tailite", "npm": null, "docs": null },
     "sourceNotes": "All facts: README.md, Performance table (Windows 11 laptop, warm OS cache, 200,000-row table, 100 rows per transaction, cargo run --release --example bench). Limits: README.md, Limitations (first three bullets). Test description in body: README.md, Correctness. Install: README.md, Install; tailite 0.1.0 is on crates.io with this repo as its source."
@@ -148,10 +148,10 @@
   {
     "repo": "heterodyne",
     "kind": "tool",
-    "one": "Token-by-token, layer-by-layer diff of two llama.cpp runs, with activation transplants between them.",
+    "one": "heterodyne compares two llama.cpp runs on the same text and shows where in the model they diverge.",
     "body": [
-      "heterodyne compares two configurations of llama.cpp on identical tokens: two quantizations of a model, a quantized KV cache, a different batch size, or a fine-tune. I built it for people who run quantized GGUF models on CPU and want to know where a variant diverges, beyond one aggregate number. It runs locally in llama.cpp's own quantized kernels, with a CLI and a local web UI, no API keys and no Python.",
-      "Each arm is a GGUF file plus runtime settings. heterodyne computes exact full-vocabulary KL(A||B) and top-1 changes at every position next to a measured numerical floor, and captures the residual stream after every layer. Activation transplants write one arm's residual stream into the other after a layer, or between a layer's attention and MLP blocks, and measure the divergence that remains. A factorial attribution runs every combination of the settings that differ. Experiment files carry sha256 provenance and replay exactly.",
+      "heterodyne runs two configurations of llama.cpp on identical tokens and compares them. The difference could be the quantization, a quantized KV cache, the batch size, or a fine-tune. I built it for people who run quantized GGUF models on CPU and want to know where a variant diverges, beyond one aggregate number. It runs locally in llama.cpp's own quantized kernels, with a CLI and a local web UI.",
+      "At every position it computes the exact full-vocabulary KL(A||B) and any change in the top token, next to a measured numerical floor. It also captures the residual stream after every layer. An activation transplant writes one run's residual stream into the other, after a layer or between its attention and MLP blocks, and measures the divergence that remains. When several settings differ, a factorial attribution runs every combination of them. Experiment files carry sha256 provenance and replay exactly.",
       "My first version counted every position, including predictions made from one or two tokens of context, where Q4_K_M emits byte-order-mark bytes. Those few positions made up half of the mean and made the last block look responsible. Totals now leave out the first 16 tokens of each chunk. I also found that llama.cpp's CPU path gives bitwise different results at some ubatch sizes."
     ],
     "facts": [
@@ -161,7 +161,7 @@
       ["KL left after writing BF16's residual into Q4_K_M at layer 27", "0.0013"],
       ["BF16 vs Q4_K_M with transplants at all 28 layers (12 chunks, 708 passes)", "15 minutes on an Intel i7-1355U laptop, CPU only"]
     ],
-    "limits": "It runs on the CPU backend only, and the published numbers come from one model, one text, and one machine, so they are observations to re-run and say nothing about GPU kernels.",
+    "limits": "It runs on the CPU backend only. The published numbers cover one model and one text on one machine, so they are observations to re-run and say nothing about GPU kernels.",
     "install": "heterodyne serve --models ~/models",
     "links": { "demo": null, "crate": null, "npm": null, "docs": null },
     "sourceNotes": "KL and top-1 facts: README.md, 'What it found on a laptop' (quant drift table, transplant table, runtime setting table). All are for Qwen3-0.6B, llama.cpp b11696, twelve 128-token chunks, 1,282 scored positions, 95% t-intervals over chunks. The README writes the intervals with a dash; I wrote them with 'to'. 15 minutes: README.md, Hardware and cost. Limits: README.md, Limitations (CPU backend only; 'One text is one text') and the 'One model, one text, one machine' sentence. Install: README.md, Quick start; this is the run command after downloading a release binary, since the README gives no one-line install. Body paragraph 3: README.md, the 'How these totals are computed matters' paragraph and the batch-invariance section."
@@ -169,10 +169,10 @@
   {
     "repo": "firsthand",
     "kind": "tool",
-    "one": "Verifiable handoff packets for AI coding agents, under active development.",
+    "one": "Firsthand is an unfinished tool for handing work between AI coding agents with evidence attached.",
     "body": [
-      "Firsthand is a work in progress. The goal is a handoff between AI coding agents that the receiving side can check. When one agent stops and another picks up, the usual handoff is a summary or a transcript, which is the model's own account of what it did. I want each claim in the handoff to carry evidence, so the next agent is told what still holds, what is stale, and what is refuted.",
-      "The spec in the repo describes a hash-chained JSONL ledger of witnessed events, with BLAKE3 hashes linking entries, and a packet that is a deterministic ZIP whose manifest is signed with Ed25519. Dirty working trees are snapshotted into private git refs without touching the index or HEAD. Claims carry a scope of files and symbols and an optional probe, and resolve to three trust tiers: REPLAYED, WITNESSED, and HEARSAY. Adapters cover Claude Code, Codex, Gemini CLI, and OpenCode.",
+      "Firsthand is a work in progress. When one coding agent stops and another picks up, the usual handoff is a summary or a transcript, which is the model's own account of what it did. I want each claim in the handoff to carry evidence, so the next agent can tell what still holds and what is stale or refuted.",
+      "The spec in the repo describes a hash-chained JSONL ledger of witnessed events, with BLAKE3 hashes linking entries. The packet is a deterministic ZIP whose manifest is signed with Ed25519. Dirty working trees are snapshotted into private git refs without touching the index or HEAD. A claim names the files and symbols it covers and may include a probe. It resolves to a trust tier such as REPLAYED or HEARSAY. Adapters cover Claude Code, Codex, Gemini CLI, and OpenCode.",
       "So far the agent adapters have only been tested against synthetic fixtures built from each agent's public documentation. None of the agents was installed on the build machine, and no hook has been observed firing in a live agent."
     ],
     "facts": [
@@ -188,14 +188,14 @@
   {
     "repo": "agentwatch",
     "kind": "tool",
-    "one": "Local proxy and terminal dashboard that tracks token spend for AI coding agents.",
+    "one": "agentwatch shows what an AI coding agent is costing you while it runs.",
     "body": [
-      "agentwatch shows what an AI coding session costs while it runs. I built it because agents like Claude Code, Codex, and Gemini CLI use tokens without showing the bill, and the tracking tools I found needed accounts and cloud dashboards. It is a single Rust binary with no signup. Everything it records stays in a SQLite file on your machine.",
-      "It runs a local HTTP proxy on port 7878. You point the agent's base URL at it, and each request is forwarded to the real upstream API unchanged, API keys included. agentwatch reads the usage object from each response, computes a USD cost from built-in or overridden per-1k-token prices, writes a row to SQLite, and broadcasts the event over a tokio channel to a Ratatui dashboard that shows token burn rate and cost per session."
+      "Coding agents like Claude Code and Codex use tokens without showing the bill, and so does Gemini CLI. The tracking tools I found needed accounts and cloud dashboards. agentwatch is a single Rust binary with no signup, and everything it records stays in a SQLite file on your machine.",
+      "It runs a local HTTP proxy on port 7878. You point the agent's base URL at it, and each request is forwarded to the real upstream API unchanged, API keys included. agentwatch reads the usage object in each response and computes a USD cost using built-in or overridden per-1k-token prices. The cost is saved to SQLite and sent to a Ratatui dashboard that shows token burn rate and cost per session."
     ],
     "facts": [
       ["Default proxy port", "7878"],
-      ["Spend report", "7-day by default, --days N from 1 to 90"]
+      ["Spend report", "7-day by default, --days N accepts 1 through 90"]
     ],
     "limits": null,
     "install": null,
@@ -205,10 +205,10 @@
   {
     "repo": "mcp-gateway",
     "kind": "tool",
-    "one": "Self-hosted Rust gateway for MCP servers: routing, auth, rate limiting, and request logging.",
+    "one": "MCP Gateway gives AI clients one address for several MCP tool servers.",
     "body": [
-      "MCP Gateway is a reverse proxy that sits in front of several Model Context Protocol servers and gives clients one entry point. I built it to keep routing, upstream credentials, rate limits, and request logs in one self-hosted place instead of in every client. Backends are listed in a TOML config, and a small CLI called mcpgw lists servers and shows logs and stats.",
-      "The gateway is an Axum service. Requests under /mcp/ are split into a server name and a path, looked up in the config, and proxied with reqwest after hop-by-hop headers are stripped. Upstream API keys are encrypted with AES-256-GCM under a key derived from MCPGW_MASTER_SECRET and injected at request time. A token bucket per client IP and server, held in a DashMap, returns 429 with a Retry-After header when exceeded. Each request is logged to SQLite with status and latency."
+      "MCP Gateway is a reverse proxy that sits in front of several Model Context Protocol servers and gives clients one entry point. Upstream credentials and rate limits then live in one self-hosted place instead of in every client, along with routing and request logs. Backends are listed in a TOML config. A small CLI called mcpgw lists the servers and shows their logs and stats.",
+      "The gateway is an Axum service. A request under /mcp/ is split into a server name and a path, then proxied with reqwest after hop-by-hop headers are stripped. Upstream API keys are encrypted with AES-256-GCM under a key derived from MCPGW_MASTER_SECRET and injected at request time. Each client IP gets a token bucket per server, and going over it returns 429 with a Retry-After header. Requests are logged to SQLite with status and latency."
     ],
     "facts": [
       ["Default rate limit", "10.0 requests per second, burst 20.0"],
@@ -222,10 +222,10 @@
   {
     "repo": "sentrymcp",
     "kind": "tool",
-    "one": "Static and runtime security scanner for MCP (Model Context Protocol) servers.",
+    "one": "sentrymcp checks MCP servers, which give AI agents their tools, for security problems.",
     "body": [
-      "sentrymcp scans MCP server source for security problems and can also watch a running server. I built it for people who write or install MCP servers and want a quick check before trusting one. The static scan looks for path traversal, command injection, unsafe eval and exec, hidden instructions in tool descriptions, missing auth on network transports, and hardcoded or logged credentials.",
-      "It is a Cargo workspace of four crates. The core crate is a rule-matching engine with a directory scanner and tool-description extraction. Every detection rule lives in TOML with a severity, a CWE or OWASP reference, and a remediation, so no patterns are hardcoded in Rust. The proxy crate relays stdio traffic between an MCP client and the real server, diffs successive tools/list responses to catch a description that changes mid-session, and watches for unexpected outbound connections.",
+      "sentrymcp scans MCP server source for security problems and can also watch a running server. It is meant as a quick check before you trust a server you wrote or installed. The static scan looks for path traversal, command injection, unsafe eval and exec, hidden instructions in tool descriptions, missing auth on network transports, and hardcoded or logged credentials.",
+      "The core crate is a rule-matching engine with a directory scanner and tool-description extraction. Every detection rule lives in TOML, so no patterns are hardcoded in Rust. A rule has a severity and a remediation, plus a CWE or OWASP reference. The proxy crate relays stdio traffic between an MCP client and the real server. It diffs successive tools/list responses to catch a description that changes mid-session, and it watches for unexpected outbound connections.",
       "The repo carries a synthetic corpus of paired vulnerable and safe example servers, and the README badge reports 16/16 of them classified correctly. Findings from the heuristic rules, such as missing auth and homoglyphs, are meant as review prompts and will include some false positives."
     ],
     "facts": [
@@ -239,10 +239,10 @@
   {
     "repo": "veer",
     "kind": "library",
-    "one": "Semantic diff engine for LLM and agent execution traces that finds where two runs diverge.",
+    "one": "veer compares two runs of an AI agent and finds the step where they diverge.",
     "body": [
-      "veer compares two runs of an LLM agent and reports the step where they meaningfully diverge. I built it because diff, jq, and snapshot tests break down on agent traces: request ids and timestamps churn, JSON keys reorder, and whitespace drifts between runs. It treats a run as an ordered sequence of messages, tool calls, and tool results. A --check flag turns drift into an exit code for CI.",
-      "Traces in OpenAI, Anthropic, or a native format are imported onto one model, then normalized: volatile substrings are masked, JSON keys are sorted, floats are rounded. Alignment fills a Wagner-Fischer cost matrix where inserting or deleting a step costs 1 and pairing two steps costs 1 minus their similarity, allowed only above a floor. Similarity blends a Sørensen-Dice coefficient over character bigrams for text with a recursive structural score for JSON. Changed pairs get a nested word-level or JSON-path diff."
+      "diff and jq break down on agent traces, and so do snapshot tests, because request ids and timestamps churn and JSON keys reorder between runs. veer treats a run as an ordered sequence of messages and tool calls, with tool results as their own steps, and reports where two runs meaningfully diverge. A --check flag turns drift into an exit code for CI.",
+      "OpenAI and Anthropic traces are imported onto one model, as is a native format. Normalization then masks volatile substrings and rounds floats. JSON keys are sorted so their order does not matter. Alignment fills a Wagner-Fischer cost matrix where inserting or deleting a step costs 1 and pairing two steps costs 1 minus their similarity, allowed only above a floor. Similarity blends a Sørensen-Dice coefficient over character bigrams for text with a recursive structural score for JSON. Changed pairs get a nested word-level or JSON-path diff."
     ],
     "facts": [
       ["Full diff at 50 steps", "roughly 4 ms"],
@@ -250,7 +250,7 @@
       ["Full diff at 500 steps", "roughly 0.5 s"],
       ["Library dependencies", "three small dependencies and no unsafe code"]
     ],
-    "limits": "Alignment is O(n*m) in time and memory and is built for traces up to about 1,000 steps, and it compares surface form after normalization, so paraphrases of free text are out of scope.",
+    "limits": "Alignment is O(n*m) in time and memory and is built for traces up to about 1,000 steps. It compares surface form after normalization, so paraphrases of free text are out of scope.",
     "install": "cargo install veerdiff",
     "links": { "demo": null, "crate": "veerdiff", "npm": null, "docs": "https://docs.rs/veerdiff" },
     "sourceNotes": "Timing facts: README.md, Performance ('On a laptop (cargo bench)'). Dependencies: README.md, 'Why it's different' ('A library first'). Limits: README.md, Limitations (first and third bullets). Install and links: README.md, Install and badges; the crate is veerdiff (0.1.0 on crates.io with this repo as its source) and it installs the veer command."
@@ -258,11 +258,11 @@
   {
     "repo": "jevgrep",
     "kind": "tool",
-    "one": "Semantic code search CLI: a local ripgrep shortlist re-ranked by meaning in one API call.",
+    "one": "jevgrep answers plain-English questions about a codebase with the matching lines of code.",
     "body": [
-      "jevgrep answers plain-English questions about a codebase, such as where the auth check happens before a database write, with ranked file:line matches. I wanted semantic search that behaves like grep: no index to build or keep fresh, and one network call per query. It is a Python CLI that needs an OpenRouter API key, plus a --dry-run mode that shows the local shortlist with no key.",
+      "Ask jevgrep where the auth check happens before a database write, and it returns ranked file:line matches. I wanted semantic search that behaves like grep: no index to build or keep fresh, and one network call per query. It is a Python CLI that needs an OpenRouter API key. A --dry-run mode shows the local shortlist with no key.",
       "ripgrep scans the repo for the query's keywords and shortlists about 30 of the strongest lines, with a pure-Python scanner as the fallback. The shortlist then goes to TypeSafe's Jev 1.13 model through OpenRouter's Decisions endpoint in one batched call, where each candidate is one option of a choice question. Jev returns a probability per option, and jevgrep maps those back to file:line and sorts. Jev is a classifier with its own endpoint, separate from chat completions.",
-      "I tested it on a Flask checkout. For the query about parsing the config file, the top result was config.py line 209, the exec(compile(...)) call inside from_pyfile, at 68.0%. That line contains none of the query words, and rg for the phrase \"parse config file\" returned 0 hits."
+      "I tested it on a Flask checkout. For the query about parsing the config file, the top result was line 209 of config.py at 68.0%, which is the exec(compile(...)) call inside from_pyfile. That line contains none of the query words, and rg for the phrase \"parse config file\" returned 0 hits."
     ],
     "facts": [
       ["Default shortlist sent to Jev", "30 candidates (keep to 50 or fewer)"],

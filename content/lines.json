@@ -1,0 +1,21 @@
+{
+  "sketchcoder": "A 12.6M model trained from scratch that writes p5.js sketches.",
+  "m8-stability-correctness": "Tests whether decision-boundary stability predicts classifier errors. It did not.",
+  "m7-correctness-prediction": "Predicts when a classifier is wrong, as a calibrated probability.",
+  "m6-transferable-confidence": "Tests whether confidence estimates carry over to a classifier they never saw.",
+  "m5-shift-invariant-confidence": "Tests whether adversarial training closes the gap on unseen data shifts. It did not.",
+  "generalizable-uncertainty-shift": "Tests a learned uncertainty estimator on kinds of data shift it never saw.",
+  "learned-confidence-shift": "Tests a learned confidence estimator against plain entropy on shifted data.",
+  "semlock": "Finds merge conflicts in meaning that a text merge misses.",
+  "alibi-app": "Mobile app that writes excuses for everyday situations.",
+  "ai-civilization": "A 3D civilization simulator that keeps running after you leave.",
+  "mri": "Extracts symbols from JS, TypeScript and Python source into structured data.",
+  "depgraph": "Dependency graphs and risk scores for npm, PyPI and Cargo packages.",
+  "cyber-log-anomaly-detector": "Dashboard that flags odd lines in server logs.",
+  "skyguard": "Passive drone detection with cameras, microphones and radio on two nodes.",
+  "disclosure-gap": "Checks which government domains publish a security.txt file, by country.",
+  "cardworth": "Shows what your library card gets you for free.",
+  "voice-assistant": "Voice assistant in Python on the ElevenLabs API.",
+  "same-file-different-answers": "Code and raw outputs for the paper on llama.cpp settings that change a model's answers.",
+  "aurora-frozen-lake": "An aurora over a frozen lake, drawn in WebGL2."
+}

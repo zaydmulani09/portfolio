@@ -4,47 +4,54 @@
     "handle": "zaydmulani09",
     "hn": "zaydmulani",
     "location": "New Jersey, US",
-    "line": "High-school senior in New Jersey. Rust tools, GPU simulations that run in a browser tab, and solo research with the predictions written down first.",
+    "line": "Zayd Mulani is a high school senior in New Jersey who builds tools in Rust and publishes papers.",
     "email": "zaydmulani@gmail.com",
     "orcid": "0009-0008-8781-3245",
     "links": [
-      { "label": "GitHub", "href": "https://github.com/zaydmulani09" },
-      { "label": "X", "href": "https://x.com/zaydmulani" },
-      { "label": "dev.to", "href": "https://dev.to/zaydmulani09" },
-      { "label": "LinkedIn", "href": "https://www.linkedin.com/in/zayd-mulani-4a72a139b/" },
-      { "label": "ORCID", "href": "https://orcid.org/0009-0008-8781-3245" },
-      { "label": "Zenodo", "href": "https://zenodo.org/search?q=metadata.creators.person_or_org.name%3A%22Mulani%2C%20Zayd%22" }
+      {
+        "label": "GitHub",
+        "href": "https://github.com/zaydmulani09"
+      },
+      {
+        "label": "X",
+        "href": "https://x.com/zaydmulani"
+      },
+      {
+        "label": "dev.to",
+        "href": "https://dev.to/zaydmulani09"
+      },
+      {
+        "label": "LinkedIn",
+        "href": "https://www.linkedin.com/in/zayd-mulani-4a72a139b/"
+      },
+      {
+        "label": "ORCID",
+        "href": "https://orcid.org/0009-0008-8781-3245"
+      },
+      {
+        "label": "Zenodo",
+        "href": "https://zenodo.org/search?q=metadata.creators.person_or_org.name%3A%22Mulani%2C%20Zayd%22"
+      }
     ]
   },
-  "hero": {
-    "sentence": "High-school senior in New Jersey. I build Rust tools and GPU simulations, and I publish research that says which of my predictions failed.",
-    "action": "Email me"
-  },
-  "seeking": "I'm applying to college for fall 2027, and I'm looking for a summer 2027 internship or a research spot.",
   "intro": {
-    "lead": "I'm a high-school senior in New Jersey. I write Rust tools for people who work with language models and databases, run physics on the GPU in a browser tab, and publish research with the predictions fixed before the data."
+    "lead": "I am a high school senior in New Jersey. I build tools in Rust and write papers. When I run an experiment, I write down my prediction before the data exists.",
+    "more": "One paper found that a language model can take the same test twice and hand in different answers. Its answer sheet is below."
   },
   "about": {
-    "paragraph": "I like software you can run yourself, read end to end and check. Most of what I build is a way to check something: whether a database gives the isolation level it claims, what a power cut leaves on disk, whether two runs of the same model file agree. Before this I worked as a data and ML engineering intern.",
-    "facts": [
-      ["Based in", "New Jersey"],
-      ["School", "High-school senior, class of 2027"],
-      ["Looking for", "A summer 2027 internship or a research spot"]
-    ],
     "wins": [
-      { "what": "Most Technical Project, Secaucus Hackathon", "when": "2026" },
-      { "what": "Won the first ISCJ Hackathon, with my team", "when": "Feb 2025" }
+      {
+        "what": "Most Technical Project, Secaucus Hackathon",
+        "when": "2026"
+      },
+      {
+        "what": "The first ISCJ Hackathon, with my team",
+        "when": "2025"
+      }
     ]
   },
   "research": {
-    "lead": "I work alone, on a laptop, on questions small enough to finish. Each study starts with a file of predictions committed before the first result exists, and the write-up reports every one of them, including the ones that failed.",
-    "specimen": {
-      "paper": "same-file-different-answers",
-      "heading": "Same file, different answers",
-      "text": "Same model file, same prompts, greedy decoding. Loading llama.cpp's AVX code path instead of its AVX2 path changed 41 of 600 MMLU answers from Qwen3-0.6B in Q4_K_M. No task's accuracy moved by more than 1.3 points, so a leaderboard would never show it.",
-      "a": { "word": "AVX2", "caption": "One run" },
-      "b": { "word": "AVX", "caption": "The same file, run again" }
-    }
+    "lead": "I work alone, on a laptop. An experiment starts with a file of predictions, and the write-up reports every one of them, including the ones that failed."
   },
   "papers": [
     {
@@ -56,7 +63,7 @@
       "sub": "Execution-Equivalent Settings Change Benchmark Results of Quantized LLMs on CPUs",
       "kind": "Experiment, pre-registered",
       "key": "mulani2026samefile",
-      "gist": "How much of a benchmark gap between two quantized models comes from runtime settings that never touch the weights."
+      "gist": "Two compressed AI models can score differently because of the settings they run with. This paper measures how much."
     },
     {
       "slug": "could-software-be-conscious",
@@ -67,7 +74,7 @@
       "sub": "A Theory-Comparative Review and a Falsifiable Ablation Program for a Minimal Artificial Agent",
       "kind": "Review and research program",
       "key": "mulani2026conscious",
-      "gist": "Six families of consciousness theories compared on what they imply for machines, and an ablation program that could falsify them on a small agent."
+      "gist": "Compares six families of consciousness theories on what they imply for machines, then lays out experiments on a small agent that could prove them wrong."
     },
     {
       "slug": "anomaly-detection-small-datasets",
@@ -78,7 +85,7 @@
       "sub": "A Comparative Analysis of Z-Score, Isolation Forest, and Neural Autoencoders for Anomaly Detection",
       "kind": "Literature review",
       "key": "mulani2026anomaly",
-      "gist": "When training data is scarce, which of a modified Z-score, an Isolation Forest and an autoencoder is worth using."
+      "gist": "When there is little training data, is a neural network worth using to spot odd values, or does simple statistics do as well?"
     }
   ],
   "ongoing": {
@@ -86,11 +93,11 @@
     "title": "Retry-Storm Stability in Microservice Dependency Graphs",
     "sub": "A Static, Spectral Bound and Its Limits",
     "status": "Draft. Not posted anywhere yet.",
-    "gist": "A bound on how far retries can amplify load across a whole service graph, computed from configuration alone.",
+    "gist": "When one service slows down, the others retry and pile on more load. This bounds how far that can spread, using only the configuration.",
     "body": [
       "When a service is overloaded, its callers retry, and the retries add load. Earlier work analyzes this for one service calling another. Real systems are graphs, so I extended the model to any directed dependency graph with a retry budget on every edge, and with circuit breakers as part of the dynamics.",
       "The result is a static check. Build a matrix from routing weights and retry budgets, both of which are in the config before anything is deployed. If its spectral radius is below 1, no load pattern can push any service past a ceiling you can compute. The proof is a Perron-Frobenius monotonicity argument with a Neumann series, the same shape as an epidemic threshold theorem for networks.",
-      "I checked the proof three ways: hand-derived fixtures, a second solver written with different numerical methods, and a randomized search of about 5,000 trials that tried to break the bound and did not. Then I looked for where it stops being useful. The bound is tight only when a node is saturated near the boundary. I first guessed that the duration of the surge was what mattered, tested it, and the guess was wrong.",
+      "I checked the proof against hand-derived fixtures and against a second solver written with different numerical methods. I also ran a randomized search of about 5,000 trials that tried to break the bound, and it did not. Then I looked for where the bound stops being useful. It is tight only when a node is saturated near the boundary. I first guessed that the duration of the surge was what mattered. I tested that and it was wrong.",
       "The awkward finding is about real systems. I extracted the call graph of Train-Ticket, a public benchmark with 41 services, and it has no cycles, so its matrix has spectral radius 0 for any retry budget. On that system the theorem holds trivially. The draft says so."
     ],
     "theorem": {
@@ -98,41 +105,115 @@
       "claim": "If its spectral radius is below 1, then at every time t the load on every service satisfies",
       "note": "The inequality holds entry by entry. The right-hand side depends only on configuration and on the external load."
     },
-    "harness": ["simulate.py", "topology.py", "circuit_breaker.py", "experiments.py", "adversarial_search.py", "verify_reimplementation.py", "real_system_analysis.py", "test_regression.py"]
+    "harness": [
+      "simulate.py",
+      "topology.py",
+      "circuit_breaker.py",
+      "experiments.py",
+      "adversarial_search.py",
+      "verify_reimplementation.py",
+      "real_system_analysis.py",
+      "test_regression.py"
+    ]
   },
-  "featured": ["mnemo", "vecdb", "logjar", "jevgrep", "agent-seatbelt", "shrinkwatch", "plainspoken", "phaedra"],
-  "sims": [
-    { "repo": "slimeroute", "embed": true },
-    { "repo": "seewifi", "embed": true },
-    { "repo": "xorcery", "embed": true },
-    { "repo": "quivercam", "embed": false, "embedNote": "It keeps camera access to its own origin, so it opens in its own tab." }
+  "featured": [
+    "mnemo",
+    "unsynced",
+    "rotfix",
+    "lazarus",
+    "logjar",
+    "plainspoken",
+    "shrinkwatch",
+    "adya"
   ],
-  "shots": ["plainspoken", "stet", "shrinkwatch", "studio3svg"],
-  "shelfSkip": ["zaydmulani09", "ci-risk-test", "portfolio", "quiver", "aurora-frozen-lake", "fluid", "sonar-core", "personal-process-miner", "insta-assistant", "mini-sql-db", "custom-database-engine"],
+  "sims": [
+    {
+      "repo": "slimeroute",
+      "embed": true,
+      "say": "Slime mold grows a train network between cities you place."
+    },
+    {
+      "repo": "seewifi",
+      "embed": true,
+      "say": "WiFi waves move through a floor plan you draw."
+    },
+    {
+      "repo": "xorcery",
+      "embed": true,
+      "say": "Your GPU searches for the shortest program that does a job."
+    },
+    {
+      "repo": "quivercam",
+      "embed": false,
+      "say": "Your webcam shows the pulse in your face."
+    }
+  ],
+  "shots": [
+    "plainspoken",
+    "stet",
+    "shrinkwatch",
+    "studio3svg"
+  ],
+  "shelfSkip": [
+    "zaydmulani09",
+    "ci-risk-test",
+    "portfolio",
+    "quiver",
+    "fluid",
+    "sonar-core",
+    "personal-process-miner",
+    "insta-assistant",
+    "mini-sql-db",
+    "custom-database-engine"
+  ],
   "p4c": {
     "role": "Founder, Pages for Change",
     "site": "https://www.pagesforchange.org",
     "source": "https://www.pagesforchange.org/llms.txt",
-    "text": "Pages for Change is a student nonprofit in South Brunswick, New Jersey. We collect the children's books families have outgrown, check and log every one, and get them to classrooms, shelters and families. I founded it in 2026 and run the team, the chapters and the book drives. I also built the site and the portal the chapters use to log each book.",
-    "event": "Our first event was the Cranbury Community Book Drive on October 24, 2026, run with hearts+homes.",
+    "text": "Pages for Change is a student nonprofit in South Brunswick, New Jersey. We collect children's books that families have outgrown and get them to classrooms and shelters. I founded it in 2026. I also built the site, and the portal our chapters use to log each book.",
+    "event": "Cranbury Community Book Drive on October 24, 2026",
     "sponsor": "Fiscally sponsored by The Hack Foundation, a 501(c)(3).",
-    "fallback": { "books": "2,000", "pages": "400,000", "drive": "1,633", "asOf": "2026-11-16" }
+    "fallback": {
+      "books": "2,000",
+      "pages": "400,000",
+      "drive": "1,633",
+      "asOf": "2026-11-16"
+    }
   },
   "version": {
-    "current": 4,
+    "current": 5,
     "past": [
+      {
+        "n": 4,
+        "path": "/v/4/",
+        "retired": "2026-12-22",
+        "note": "Moss green and sand, one typeface, and my name so large it filled the screen."
+      },
       {
         "n": 3,
         "path": "/v/3/",
         "retired": "2026-11-16",
-        "note": "One dark column: two paragraphs, a month of commit bars and a list of projects. Honest and plain, and it left the research out entirely."
+        "note": "One dark column with a list of projects. It left the papers out."
       },
       {
         "n": 1,
         "path": "/v/1/",
         "retired": "2026-09-13",
-        "note": "Cream paper, terracotta accents, numbered section markers, and a star count I typed by hand that went stale within a week."
+        "note": "Cream paper and terracotta. I typed the star count by hand and it was wrong within a week."
       }
     ]
-  }
+  },
+  "looking": [
+    "College, fall 2027",
+    "A summer 2027 internship or research spot"
+  ],
+  "before": "Data and ML engineering intern",
+  "showPredictions": [
+    "Learned uncertainty generalizes",
+    "Ternary TQ2_0 generates tokens",
+    "The same parallel-server command",
+    "Local decision-boundary stability",
+    "A rerun of the reference",
+    "Micro-batch 7 differs"
+  ]
 }

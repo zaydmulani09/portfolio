@@ -1,0 +1,105 @@
+[
+  {
+    "repo": "lazarus",
+    "kind": "tool",
+    "one": "lazarus turns the crash dump of a dead Linux process back into a running process.",
+    "body": [
+      "When a server crashes, Linux can save its memory and registers in a core file, which people normally open in a debugger. lazarus rebuilds a running process out of that file. In the demo, redis is killed with 100,002 keys in memory and comes back with its data and its original pid. It reads cores written by the kernel, by gdb's gcore, by systemd-coredump, and by its own dump command.",
+      "Memory goes back at its original addresses, and every thread gets its registers back. A core does not record file descriptors or epoll registrations, so lazarus usually gets those from a manifest captured earlier or at crash time. A thread that was blocked in a system call restarts it. If the server segfaulted inside a request handler, lazarus unwinds the stack and drops the handler's frames so the process continues in its event loop.",
+      "There is also a hook that revives matching processes as soon as the kernel dumps them. In the integration test, a client kept opening new connections while the server segfaulted, and none of its 19,961 requests failed."
+    ],
+    "facts": [
+      ["Restore, test server with 1,000,000 keys (92 MiB core)", "65.2 ms copying, 6.0 ms with --lazy"],
+      ["Restore, redis with 1,000,000 keys (198 MiB core)", "130 to 148 ms copying, 23 to 28 ms with --lazy"],
+      ["Restore, CPython http.server (23 MiB core)", "42 to 46 ms"],
+      ["Test server revived by the crash hook", "4.6 to 8.4 ms after the kernel hands over the core"],
+      ["Requests during a crash, integration test", "19,961 answered, 0 failed"]
+    ],
+    "limits": "It needs root on x86_64 Linux, and the core must come from the same kernel build. Established TCP connections cannot be revived, and a crash that left a data structure half updated can make the process misbehave later.",
+    "install": "git clone https://github.com/zaydmulani09/lazarus && cd lazarus && cargo build --release",
+    "links": { "demo": null, "crate": null, "npm": null, "docs": null },
+    "sourceNotes": "Restore times: README.md, Measured results (the 1,000,000 key row is a median of 5 runs; redis is 7.0.15 at 158 MiB RSS after SIGSEGV; the CPython server holds a 50,000 item list). Hook time and the 19,961 requests: README.md, the paragraph after the 'Other programs' table; the README also lists 0 refused. All on Linux 6.18 in a Firecracker VM with 4 vCPUs. Demo with 100,002 keys: README.md, intro. Mechanism: README.md, 'A core file is missing half the process' and How it works. fds can also come from systemd's COREDUMP_OPEN_FDS field or from --fd flags. Limits: README.md, Install and Limits (first, fifth and sixth bullets). Install: README.md, Install, joined into one command; the sudo install step is left out. Release v0.1.0 exists (2026-12-22). No homepage is set on the repo. The lazarus crate on crates.io (a training and exercise tracker) and the lazarus package on npm (NikAtNight/lazarus) belong to other people, so crate and npm are null."
+  },
+  {
+    "repo": "undying",
+    "kind": "tool",
+    "one": "undying keeps a Linux server running when a request crashes it.",
+    "body": [
+      "Normally a segfault takes down the whole server and everything it held in memory. Under undying, the process is rolled back to a snapshot taken just before the bad request was read, and only the connection that sent it is reset. The server needs no source changes or recompiling. You can launch it under undying or attach to one that is already running.",
+      "undying traces the server with ptrace and stops it whenever it is about to wait for input or read it. If the server has consumed input since the last snapshot, undying makes it fork, and the frozen child becomes the new snapshot. After a fatal signal the crashed process is killed and the newest snapshot carries on as the server. If that one crashes before reading anything new, undying goes back one snapshot further.",
+      "The cost is one fork per input. My small key-value test server handles 105,952 requests per second alone and 3,423 under undying. With a poison request every 25 ms it crashed 295 times in 10 seconds, and no normal request failed or got a wrong value. The tests also crash redis and nginx repeatedly."
+    ],
+    "facts": [
+      ["Recovery time over 295 crashes", "p50 244 us, p99 667 us"],
+      ["Normal requests during those crashes", "27,479 ok, 0 failed"],
+      ["Client-visible downtime", "p50 2.30 ms, p99 5.15 ms"],
+      ["Throughput with a snapshot before every input", "3,423 requests/s, against 105,952 without undying"],
+      ["Average snapshot, redis with 1,000,000 keys", "1094 us at 94.8 MB RSS"]
+    ],
+    "limits": "It works on single-threaded servers on x86_64 Linux, with an opt-in flag for servers like redis whose extra threads sit idle. Files already written are not rolled back, and the pid changes on every rescue.",
+    "install": "git clone https://github.com/zaydmulani09/undying && cd undying && cargo install --path .",
+    "links": { "demo": null, "crate": null, "npm": null, "docs": null },
+    "sourceNotes": "All facts: README.md, Measured results (bench/run.sh on a shared 4-core x86_64 VM, kernel 6.18, 8 clients; the README notes that fork is slow on that machine). Mechanism: README.md, How it works. redis and nginx tests: README.md, Tests. Limits: README.md, Limits (One thread, Files are not rolled back, The pid changes on every rescue, x86_64 only). The --interval option raises throughput (16,208 requests/s at 10 ms) but can lose requests acknowledged inside the interval. Install: README.md, Install, 'cargo install --path .' with the clone step added. No GitHub release. No homepage is set on the repo. No crate named undying exists on crates.io; the undying package on npm is at 1.1.1 with no repository field pointing here, so it is not linked."
+  },
+  {
+    "repo": "rotfix",
+    "kind": "tool",
+    "one": "rotfix repairs compressed files that have a few flipped bits, without needing a backup.",
+    "body": [
+      "When a disk or a long copy flips a bit inside a .tar.gz, gzip reports a CRC error and refuses the whole file. rotfix uses that same checksum to work out which bits changed and put them back, then checks the result by decompressing it in full. It works on gzip, zip, PNG, xz and zstd.",
+      "CRC-32 is linear, so for gzip the effect of flipping any bit can be predicted without decompressing the file again. rotfix decodes the damaged stream once and looks up each candidate's predicted checksum in a table. Habits of the zlib and GNU gzip encoders narrow down where the error can be. Every comparison has a small chance of matching by luck, so rotfix counts them and refuses a fix when the evidence is too thin.",
+      "The final benchmark ran 4,134 trials and counted zero wrong outputs. Earlier runs did catch false fixes, and those cases are now detected or refused. Success drops fast as damage grows: on a 74 kB GNU gzip file it repaired every single flip but only 45% of double flips."
+    ],
+    "facts": [
+      ["gzip (GNU gzip -6, 74 kB), 1 flip", "300 of 300 repaired, median 0.14 s"],
+      ["Same gzip file, 2 flips", "18 of 40 repaired, median 23 s"],
+      ["PNG (Pillow, 337 kB), 2 flips", "200 of 200 repaired, median 5.21 s"],
+      ["zstd (zstd -3, 42 kB), 1 flip", "18 of 40 repaired, median 12 s"],
+      ["54,127,762 byte tarball, 1 flip", "repaired in 7 to 14 seconds"]
+    ],
+    "limits": "One CRC-32 holds 32 bits of evidence, so several flips in a large gzip file usually cannot be located and the repair is refused. Some zip and gzip header bytes are covered by no checksum, so damage there goes unnoticed. bzip2 is detected but not repaired.",
+    "install": "git clone https://github.com/zaydmulani09/rotfix && cd rotfix && cargo install --path .",
+    "links": { "demo": null, "crate": null, "npm": null, "docs": null },
+    "sourceNotes": "All facts: README.md, Measured results (table from bench/run.py, plus the 50 MB paragraph under it). Wrong outputs: README.md, the 'Wrong output' definition and column, zero in every row. The table counts trials where a flip hit an unprotected byte separately, as 'damage not detectable' (74 trials, all in zip files). False fixes during development: README.md, Limits, 'Refusing is the point'. Mechanism: README.md, How it works (CRC algebra, encoder fingerprints, risk accounting). Limits: README.md, Limits (32 bits of evidence, Undetectable damage, bzip2). Install: README.md, Install, with the clone step added. No GitHub release. No homepage is set on the repo. No package named rotfix exists on crates.io or npm."
+  },
+  {
+    "repo": "wasm2sql",
+    "kind": "tool",
+    "one": "wasm2sql turns a compiled program into one SQL query that a plain database can run.",
+    "body": [
+      "Build a Rust crate or a C program for WebAssembly, and wasm2sql compiles it into one plain SQL query. The query runs in SQLite or Postgres, and in DuckDB too, with no extensions and no user defined functions. That makes it possible to run your own code in a database that does not let you install anything.",
+      "The query is a small virtual machine written as a recursive common table expression. Each row is one machine state, holding a program counter, registers, linear memory as a blob, and a call stack. One recursive step runs a whole stretch of compiled code. Integer arithmetic wraps exactly as WebAssembly requires, and floats go through a soft-float library compiled into the module.",
+      "SQLite has run a QR code generator, a raytracer, an MPEG-1 video decoder and the MicroPython interpreter this way. Each output matched the same .wasm running natively in wasmtime, byte for byte. None of this is fast: a 320x180 raytraced image took 76.1 s."
+    ],
+    "facts": [
+      ["SHA-256 of 1 KiB (Rust sha2)", "0.05 s in SQLite, 2.11 s in DuckDB"],
+      ["Raytrace 320x180, SQLite", "13,273,274 steps, 76.1 s"],
+      ["MPEG-1 video, 132 frames at 128x72, SQLite", "812.6 s (6.2 s per frame)"],
+      ["MicroPython running print(1), SQLite", "6,034 steps, 2.4 s"],
+      ["Operator tests against wasmtime", "793 integer functions, 68 float functions"]
+    ],
+    "limits": "Every step copies the memory the program has touched, so it is slow and suits small pieces of logic. SIMD and threads are not supported, and the MicroPython query only runs in SQLite.",
+    "install": "git clone https://github.com/zaydmulani09/wasm2sql && cd wasm2sql && pip install -e .",
+    "links": { "demo": null, "crate": null, "npm": null, "docs": null },
+    "sourceNotes": "SHA-256: README.md, Benchmarks (Postgres took 0.21 s). Raytrace and MPEG-1: README.md, 'Things that run inside a SQL query', Measured; the README says these were timed before a later dispatch change, so step counts now differ slightly. MicroPython: README.md, 'Python inside a SQL query', Measured. Operator tests: README.md, Testing. Hardware: shared 4 core Linux box, SQLite 3.45.1. Mechanism: README.md, What it does and How it works. Limits: README.md, 'What is supported and what is not', and the MicroPython Limits list. Install: README.md, Quick start, joined into one command. A playground is in the repo, but the README gives no hosted URL and I found none, so demo is null. No GitHub release. No homepage is set on the repo. No package named wasm2sql exists on crates.io, npm or PyPI."
+  },
+  {
+    "repo": "lockpid",
+    "kind": "tool",
+    "one": "lockpid sandboxes a Linux process that is already running, without restarting it.",
+    "body": [
+      "You give lockpid a pid and a policy, and that process can no longer open network connections or write to the paths you protect. It can also be stopped from running new programs. The process keeps its memory and open files and carries on. I had two cases in mind: a long job you started without a sandbox, and a process you no longer trust but would rather not kill.",
+      "Landlock and seccomp only let a process restrict itself, so lockpid makes the target do it. It stops every thread with ptrace and injects the system calls that set up the rules, then restores the registers and detaches. Landlock is an allow list, so protecting one folder means walking down to it and allowing every sibling along the way. At the end lockpid reads /proc to confirm that every thread has the seccomp filter.",
+      "In the demo, a Python script posts to a local server and appends to a log file every half second. After lockpid runs, its requests and writes start failing while the script keeps printing."
+    ],
+    "facts": [
+      ["Pause, Python script with 1 thread", "39 ms, 41 Landlock rules"],
+      ["Pause, C program with 8 threads", "58 ms, 54 Landlock rules"],
+      ["Kernel needed for the filesystem rules", "Linux 5.13 or newer with Landlock active"]
+    ],
+    "limits": "Files the process already had open for writing stay writable, and the limits cannot be lifted until it exits. It is x86_64 only, and I have not tested it against processes inside Docker containers.",
+    "install": "git clone https://github.com/zaydmulani09/lockpid && cd lockpid && rustup target add x86_64-unknown-linux-musl && cargo build --release --target x86_64-unknown-linux-musl",
+    "links": { "demo": null, "crate": null, "npm": null, "docs": null },
+    "sourceNotes": "Pause times and rule counts: README.md, the two console examples under Usage (Linux 6.18, Landlock ABI 7); they are single runs, not a benchmark. Kernel version: README.md, Limits, Kernel support; the TCP rules need Linux 6.7, and without them --no-net still blocks new inet sockets through seccomp. Mechanism: README.md, How it works and 'How the filesystem policy becomes Landlock rules'. Limits: README.md, Limits (Already open files, No undo, Architectures, Existing seccomp filters). Install: README.md, Install, with the clone step added and the sudo install step left out. No GitHub release. No homepage is set on the repo. No package named lockpid exists on crates.io or npm."
+  }
+]
