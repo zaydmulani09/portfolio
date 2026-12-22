@@ -20,9 +20,8 @@
     return [Math.floor(i / L.rows) * L.cw, 4 + r * L.rh + Math.floor(r / 5) * 5];
   };
 
-  const layout = () => {
+  const measure = () => {
     const w = cv.clientWidth;
-    if (w < 200) return;
     const small = phone();
     const cols = small ? 5 : Math.max(5, Math.min(12, Math.round(w / 104)));
     const cw = w / cols;
@@ -33,9 +32,13 @@
     const ry = small ? 4.4 : 5.2;
     L = { w, cols, cw, rows, rh, num, step, ry, rx: Math.min(step / 2 - 1.2, 9.5), k: dpr(), h: rows * rh + Math.floor((rows - 1) / 5) * 5 + 8 };
     cv.style.height = L.h + 'px';
-    cv.width = w * L.k;
+  };
+
+  const layout = () => {
+    measure();
+    cv.width = L.w * L.k;
     cv.height = L.h * L.k;
-    sp = sprites(L.rx, ry, L.k, small ? '' : 'ABCD');
+    sp = sprites(L.rx, L.ry, L.k, phone() ? '' : 'ABCD');
     print();
     draw();
   };
@@ -242,6 +245,7 @@
       io.observe(book);
     }
   };
+  measure();
   const near = new IntersectionObserver((es) => {
     if (!es.some((e) => e.isIntersecting)) return;
     near.disconnect();
