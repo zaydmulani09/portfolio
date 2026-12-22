@@ -1,12 +1,17 @@
 # zayd.dpdns.org
 
-Personal site of Zayd Mulani. Research, projects and writing, rebuilt from live
-sources every six hours.
+Personal site of Zayd Mulani, laid out like a multiple choice answer sheet. It is
+rebuilt from live sources every six hours.
 
-Nothing on the published site is a number typed by hand. Stars, releases, crate
-and npm downloads, paper views, Hacker News points, post dates, commit activity
-and the Pages for Change book counts are all fetched at build time. Prose lives
-in `content.json` and `content/`.
+Stars, releases, crate and npm versions, Hacker News points, post dates and the
+Pages for Change book counts are fetched at build time. Prose lives in
+`content.json` and `content/`.
+
+A new public repo gets a row and a page on the next run. `build/auto.mjs` writes its
+name and one-line description from the repo's own description or README, in the
+style of the rest of the site. Forks, empty repos and junk names are skipped. A
+line in `content/lines.json` or a write-up in `content/projects-*.json` replaces
+the automatic text.
 
 ## Layout
 
@@ -20,6 +25,12 @@ build/ui.mjs          shared head, header, footer and helpers
 build/clean.mjs       cleans README and post HTML, copies images locally
 build/og.mjs          one Open Graph image per page
 build/check.mjs       checks the retry-storm explorer against the draft's numbers
+build/auto.mjs        turns a new repo into a row and a page
+build/auto-check.mjs  tests for that
+site/sheet.js         the 600 answers
+site/split.js         one answer splitting under different settings
+site/flip.js          the gzip file you can break and repair
+site/plug.js          what a power cut can leave on a disk
 site/                 static assets copied into dist/
 site/v/<n>/           earlier versions, frozen
 ```
@@ -36,15 +47,15 @@ npx serve dist
 
 | Variable | Effect if missing |
 | --- | --- |
-| `GITHUB_TOKEN` | API limit drops to 60 an hour and the activity bars are skipped |
+| `GITHUB_TOKEN` | API limit drops to 60 an hour |
 | `VERCEL_TOKEN` | demo URLs fall back to each repo's homepage field |
 
 ## Sources
 
 | Source | Used for |
 | --- | --- |
-| GitHub REST and GraphQL | repos, stars, releases, READMEs, latest commits, 30 days of activity |
-| Zenodo | paper titles, abstracts, keywords, PDFs, views and downloads |
+| GitHub REST | repos, stars, releases, READMEs |
+| Zenodo | paper titles, abstracts, keywords, PDFs |
 | Crossref | SSRN posting dates |
 | dev.to | full posts, copied here with images |
 | crates.io, npm | package versions and downloads |
@@ -59,7 +70,7 @@ run leaves the previous deploy up.
 ## Privacy
 
 No cookies, no analytics, no third-party requests on load. The simulations load
-in a frame only after a "Run it here" click, and the Content Security Policy
+in a frame only after you start one, and the Content Security Policy
 allows those origins and nothing else. `localStorage` holds only the theme
 choice.
 
@@ -67,12 +78,12 @@ choice.
 
 | Path | What |
 | --- | --- |
-| `/research/` | papers, the retry-storm draft, predictions and outcomes, timeline |
+| `/research/` | papers, the retry-storm draft, predictions and outcomes |
 | `/research/<slug>/` | abstract, BibTeX, links per paper |
 | `/projects/` and `/projects/<repo>/` | every public repo, with write-ups for the main ones |
 | `/writing/` and `/writing/<slug>/` | posts |
 | `/feed.xml`, `/releases.xml` | Atom feeds for posts and releases |
-| `/search.json` | index for the command palette (Ctrl K or /) |
+| `/search.json` | index for the search boxes on the home page |
 | `/build.json` | the data the site was rendered from |
 | `/v/<n>/` | earlier versions, `noindex` |
 
@@ -81,4 +92,4 @@ choice.
 GitHub Pages through `.github/workflows/deploy.yml`, on every push to `main`
 and every six hours.
 
-Hanken Grotesk is under the OFL, in `site/fonts/`.
+Fonts are TeX Gyre Schola and Archivo. Their licenses are in `site/fonts/LICENSE.txt`.
