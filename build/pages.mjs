@@ -382,7 +382,7 @@ export function projectPage(ctx, entry, prev, next) {
     ['Last push', r.pushedAt ? when(r.pushedAt) : ''],
   ].filter(([, v]) => v);
   const facts = `<aside class="facts"><dl>${side.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></aside>`;
-  const readme = (d?.readme || '').replace(/<a href="#([^"]*)"[^>]*>([\s\S]*?)<\/a>/g, (all, id, text) => (d.readme.includes(`id="${id}"`) ? all : text));
+  const readme = (d?.readme || '').replace(/<a href="#([^"]*)"[^>]*>([\s\S]*?)<\/a>/g, (all, id, text) => (d.readme.includes(`id="${id}"`) ? all : text)).replace(/<h(\d)[\s\S]*?<\/h\1>/g, (h) => h.replace(/\s*[\p{Extended_Pictographic}\u{FE0F}\u{200D}]+\s*/gu, ' ').replace(/> /g, '>'));
   const text = auto
     ? `<div class="prose fetched">${readme ? `<h2>From the README</h2>${readme}` : '<p>There is no README yet. The code is on GitHub.</p>'}</div>`
     : `<div class="prose">
