@@ -5,7 +5,8 @@ const UA = 'zayd.dpdns.org build script (+https://github.com/zaydmulani09/portfo
 export const errors = [];
 export const fetched = [];
 
-async function request(url, { headers = {}, label, absentOk = false, quiet = false, method = 'GET', payload, as = 'json', accept = 'application/json' } = {}) {
+async function request(url, opts = {}) {
+  const { headers = {}, label, absentOk = false, emptyOk = false, quiet = false, method = 'GET', payload, as = 'json', accept = 'application/json', tries = 3 } = opts;
   const name = label || new URL(url).host;
   try {
     const res = await fetch(url, {
@@ -14,12 +15,16 @@ async function request(url, { headers = {}, label, absentOk = false, quiet = fal
       headers: { 'user-agent': UA, accept, ...headers },
       signal: AbortSignal.timeout(25000),
     });
-    if (res.status === 404 && absentOk) return null;
-    if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+    if ((res.status === 404 && absentOk) || (res.status === 409 && emptyOk)) return null;
+    if (!res.ok) throw Object.assign(new Error(`${res.status} ${res.statusText}`), { final: res.status < 500 && res.status !== 429 });
     const body = as === 'json' ? await res.json() : as === 'text' ? await res.text() : Buffer.from(await res.arrayBuffer());
     fetched.push(name);
     return body;
   } catch (err) {
+    if (tries > 1 && !err.final) {
+      await new Promise((r) => setTimeout(r, 1500 * (4 - tries)));
+      return request(url, { ...opts, tries: tries - 1 });
+    }
     if (!quiet) errors.push({ source: name, url, error: String(err.message || err) });
     return null;
   }
@@ -93,16 +98,11 @@ export async function github(user, token) {
     }));
 }
 
-export async function profile(user, token) {
-  const u = await json(`https://api.github.com/users/${user}`, { headers: bearer(token), label: 'github:user' });
-  return u ? { followers: u.followers, publicRepos: u.public_repos, createdAt: u.created_at } : null;
-}
-
 export async function repoDetail(user, repo, token) {
   const headers = bearer(token);
   const [release, commits, readme] = await Promise.all([
     json(`https://api.github.com/repos/${user}/${repo}/releases/latest`, { headers, label: `github:release:${repo}`, absentOk: true }),
-    json(`https://api.github.com/repos/${user}/${repo}/commits?per_page=1`, { headers, label: `github:commit:${repo}` }),
+    json(`https://api.github.com/repos/${user}/${repo}/commits?per_page=1`, { headers, label: `github:commit:${repo}`, emptyOk: true }),
     request(`https://api.github.com/repos/${user}/${repo}/readme`, {
       headers,
       label: `github:readme:${repo}`,
@@ -214,70 +214,6 @@ export async function npm(name) {
   ]);
   if (!meta?.version) return null;
   return { name, version: meta.version, monthly: dl?.downloads ?? null, url: `https://www.npmjs.com/package/${name}` };
-}
-
-async function contributions(user, token, from, to) {
-  if (!token) return null;
-  const query = `query($user: String!, $from: DateTime!, $to: DateTime!) {
-    user(login: $user) {
-      contributionsCollection(from: $from, to: $to) {
-        contributionCalendar { weeks { contributionDays { date contributionCount } } }
-        commitContributionsByRepository(maxRepositories: 100) {
-          contributions(first: 100) { nodes { occurredAt commitCount } }
-        }
-        issueContributions(first: 100) { nodes { occurredAt } }
-        pullRequestContributions(first: 100) { nodes { occurredAt } }
-        pullRequestReviewContributions(first: 100) { nodes { occurredAt } }
-      }
-    }
-  }`;
-  const body = await json('https://api.github.com/graphql', {
-    method: 'POST',
-    payload: JSON.stringify({ query, variables: { user, from: new Date(from).toISOString(), to: new Date(to).toISOString() } }),
-    headers: { ...bearer(token), 'content-type': 'application/json' },
-    label: 'github:contributions',
-    quiet: true,
-  });
-  const cc = body?.data?.user?.contributionsCollection;
-  const repos = cc?.commitContributionsByRepository;
-  if (!Array.isArray(repos) || !cc?.contributionCalendar) return null;
-
-  const byDay = new Map();
-  const bump = (day, kind, n = 1) => {
-    const e = byDay.get(day) || { commit: 0, pr: 0, issue: 0, review: 0 };
-    e[kind] += n;
-    byDay.set(day, e);
-  };
-  for (const r of repos) for (const c of r.contributions?.nodes || []) bump(c.occurredAt.slice(0, 10), 'commit', c.commitCount);
-  for (const n of cc.issueContributions?.nodes || []) bump(n.occurredAt.slice(0, 10), 'issue');
-  for (const n of cc.pullRequestContributions?.nodes || []) bump(n.occurredAt.slice(0, 10), 'pr');
-  for (const n of cc.pullRequestReviewContributions?.nodes || []) bump(n.occurredAt.slice(0, 10), 'review');
-
-  const calByDay = new Map();
-  for (const w of cc.contributionCalendar.weeks || []) for (const d of w.contributionDays || []) calByDay.set(d.date, d.contributionCount);
-  return { byDay, calByDay };
-}
-
-export async function activity(user, token, days = 30) {
-  const now = new Date();
-  const todayStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  const cutoff = todayStart - (days - 1) * 86400000;
-  const graph = await contributions(user, token, cutoff, +now);
-  if (!graph) {
-    errors.push({ source: 'github:contributions', error: token ? 'no response' : 'needs a token' });
-    return null;
-  }
-  const kinds = ['commit', 'pr', 'issue', 'review', 'other'];
-  const series = [];
-  for (let i = days - 1; i >= 0; i--) {
-    const day = new Date(todayStart - i * 86400000).toISOString().slice(0, 10);
-    const p = graph.byDay.get(day) || { commit: 0, pr: 0, issue: 0, review: 0 };
-    const typed = p.commit + p.pr + p.issue + p.review;
-    const count = Math.max(graph.calByDay.get(day) ?? typed, typed);
-    series.push({ day, count, parts: { ...p, other: Math.max(0, count - typed) }, ...(i === 0 ? { partial: true } : {}) });
-  }
-  const parts = Object.fromEntries(kinds.map((k) => [k, series.reduce((a, b) => a + b.parts[k], 0)]));
-  return { series, parts, total: series.reduce((a, b) => a + b.count, 0), days: series.length };
 }
 
 export async function hackernews(user, hnUser) {

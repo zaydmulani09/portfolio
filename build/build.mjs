@@ -8,6 +8,7 @@ import * as pages from './pages.mjs';
 import { ORIGIN } from './ui.mjs';
 import { cleanReadme, cleanPost, localize } from './clean.mjs';
 import { ogImage } from './og.mjs';
+import { judge, plainHtml, plainWords } from './auto.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = join(root, 'dist');
@@ -35,13 +36,11 @@ async function gather(c, prev) {
   const gh = process.env.GITHUB_TOKEN;
   const keep = (fresh, key) => fresh ?? prev[key] ?? null;
 
-  const [repos, profile, vercel, posts, hn, pulse, p4c, zen, ssrnDates] = await Promise.all([
+  const [repos, vercel, posts, hn, p4c, zen, ssrnDates] = await Promise.all([
     src.github(user, gh),
-    src.profile(user, gh),
     src.vercel(process.env.VERCEL_TOKEN, process.env.VERCEL_TEAM_ID),
     src.devto(user),
     src.hackernews(user, c.identity.hn),
-    src.activity(user, gh),
     src.pagesForChange(c.p4c.source),
     Promise.all(c.papers.map((p) => src.zenodo(p.zenodo))),
     Promise.all(c.papers.map((p) => src.crossrefDate(`10.2139/ssrn.${p.ssrn}`))),
@@ -49,11 +48,9 @@ async function gather(c, prev) {
 
   const data = {
     repos: keep(repos, 'repos'),
-    profile: keep(profile, 'profile'),
     vercel: keep(vercel, 'vercel'),
     posts: posts || (prev.posts || []).map((p) => ({ ...p, html: null })),
     hn: keep(hn, 'hn'),
-    pulse: keep(pulse, 'pulse'),
     p4c: p4c ? { ...p4c, live: true } : { ...c.p4c.fallback, ...(prev.p4c || {}), live: false },
     papers: c.papers.map((p, i) => {
       const old = (prev.papers || []).find((x) => x.zenodo === p.zenodo) || {};
@@ -63,12 +60,6 @@ async function gather(c, prev) {
     crates: {},
     npm: {},
   };
-  if (!data.repos) return data;
-
-  if (data.pulse && data.repos.length) {
-    const head = await src.repoDetail(user, data.repos[0].name, gh);
-    data.pulse.newest = head.head ? { ...head.head, repo: data.repos[0].name, at: head.head.date } : prev.pulse?.newest || null;
-  }
   return data;
 }
 
@@ -79,6 +70,8 @@ async function main() {
   console.log(`building ${user} at ${new Date().toISOString()}${offline ? ' (offline, from build/cache.json)' : ''}`);
 
   const projects = new Map([...(await readJson('content/projects-a.json')), ...(await readJson('content/projects-b.json'))].map((p) => [p.repo, p]));
+  for (const p of await readJson('content/projects-c.json')) projects.set(p.repo, p);
+  const lines = await readJson('content/lines.json');
   const verdicts = await readJson('content/verdicts.json');
   const images = new Map((await readJson('site/img/manifest.json')).map((m) => [m.file, m]));
 
@@ -102,24 +95,26 @@ async function main() {
   };
 
   const byRepo = new Map(data.repos.map((r) => [r.name, r]));
-  const pageRepos = [...projects.keys()].filter((n) => byRepo.has(n));
+  const pageRepos = data.repos.map((r) => r.name).filter((n) => projects.has(n) || !c.shelfSkip.includes(n));
 
   if (!offline) {
     const details = await src.pool(pageRepos, 6, (n) => src.repoDetail(user, n, gh));
-    pageRepos.forEach((n, i) => (data.detail[n] = details[i]));
+    pageRepos.forEach((n, i) => (data.detail[n] = details[i].head ? details[i] : { ...prev.detail?.[n], cached: true }));
     for (const n of pageRepos) {
       const p = projects.get(n);
-      if (p.links?.crate) data.crates[n] = (await src.crate(p.links.crate)) || prev.crates?.[n] || null;
-      if (p.links?.npm) data.npm[n] = (await src.npm(p.links.npm)) || prev.npm?.[n] || null;
+      if (p?.links?.crate) data.crates[n] = (await src.crate(p.links.crate)) || prev.crates?.[n] || null;
+      if (p?.links?.npm) data.npm[n] = (await src.npm(p.links.npm)) || prev.npm?.[n] || null;
     }
     for (const n of pageRepos) {
       const d = data.detail[n];
-      d.readme = d.readme ? await localize(cleanReadme(d.readme, user, n), save) : null;
+      if (d.readme && d.cached) d.readme = await localize(d.readme.replaceAll('src="/_img/', `src="${ORIGIN}/_img/`), save);
+      else if (d.readme) d.readme = plainHtml(await localize(cleanReadme(d.readme, user, n), save));
     }
     for (const post of data.posts || []) {
       if (!post.raw) continue;
       post.repos = pageRepos.filter((n) => new RegExp(`github\\.com/${user}/${n}(?![\\w-])`, 'i').test(post.raw));
-      post.html = await localize(cleanPost(post.raw), save);
+      post.html = plainHtml(await localize(cleanPost(post.raw), save));
+      post.description = plainWords(post.description);
       delete post.raw;
     }
   } else {
@@ -128,11 +123,8 @@ async function main() {
   }
 
   const tag = async (f) => createHash('sha1').update(await readFile(join(dist, f))).digest('hex').slice(0, 8);
-  const assets = {
-    css: `/styles.css?v=${await tag('styles.css')}`,
-    js: `/app.js?v=${await tag('app.js')}`,
-    explorer: `/explorer.js?v=${await tag('explorer.js')}`,
-  };
+  const assets = { css: `/styles.css?v=${await tag('styles.css')}` };
+  for (const [k, f] of [['js', 'app'], ['sheet', 'sheet'], ['split', 'split'], ['flip', 'flip'], ['plug', 'plug'], ['explorer', 'explorer']]) assets[k] = `/${f}.js?v=${await tag(`${f}.js`)}`;
 
   const meta = {
     generatedAt: new Date().toISOString(),
@@ -148,7 +140,17 @@ async function main() {
     return v?.url || fromRepo || projects.get(name)?.links?.demo || '';
   };
 
-  const projectPages = pageRepos.map((n) => ({ r: byRepo.get(n), p: projects.get(n), d: data.detail[n], crate: data.crates[n], npm: data.npm[n] }));
+  const projectPages = pageRepos
+    .map((n) => {
+      const r = byRepo.get(n);
+      const base = { r, d: data.detail[n], crate: data.crates[n], npm: data.npm[n] };
+      if (projects.has(n)) return { ...base, p: projects.get(n), title: n };
+      const v = judge(r, data.detail[n]);
+      if (!v.keep) console.log(`  not listed: ${n} (${v.why})`);
+      return v.keep ? { ...base, title: v.title, auto: true, p: { repo: n, kind: 'new', one: lines[n] || v.line, body: [], links: {} } } : null;
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.r.createdAt.localeCompare(a.r.createdAt));
   const papers = [...data.papers].sort((a, b) => new Date(b.date) - new Date(a.date));
 
   const ctx = {
@@ -170,15 +172,15 @@ async function main() {
   const page = (path, html, og) => out.push({ path, html, og });
   const posts = data.posts || [];
 
-  page('/', pages.home(ctx), { file: 'home', title: c.identity.name, sub: 'Research, Rust tools and GPU simulations', big: true });
-  page('/research/', pages.researchIndex(ctx), { file: 'research', title: 'Research', sub: `${papers.length} preprints, one paper in progress`, big: true });
+  page('/', pages.home(ctx), { file: 'home', title: c.identity.name, sub: 'Papers, Rust tools and GPU simulations' });
+  page('/research/', pages.researchIndex(ctx), { file: 'research', title: 'Papers', sub: `${papers.length} preprints and a draft` });
   for (const p of papers) page(`/research/${p.slug}/`, pages.paperPage(ctx, p), { file: `research-${p.slug}`, title: p.short, sub: p.sub, kind: 'Paper' });
-  page(`/research/${c.ongoing.slug}/`, pages.ongoingPage(ctx), { file: `research-${c.ongoing.slug}`, title: c.ongoing.title, sub: c.ongoing.sub, kind: 'Paper in progress' });
-  page('/projects/', pages.projectsIndex(ctx), { file: 'projects', title: 'Projects', sub: `${projectPages.length} projects with a write-up`, big: true });
-  projectPages.forEach((e, i) => page(`/projects/${e.r.name}/`, pages.projectPage(ctx, e, projectPages[i - 1], projectPages[i + 1]), { file: `projects-${e.r.name}`, title: e.r.name, sub: e.p.one, kind: 'Project', big: true }));
-  page('/writing/', pages.writingIndex(ctx), { file: 'writing', title: 'Writing', sub: `${posts.length} posts`, big: true });
+  page(`/research/${c.ongoing.slug}/`, pages.ongoingPage(ctx), { file: `research-${c.ongoing.slug}`, title: c.ongoing.title, sub: c.ongoing.sub, kind: 'Draft' });
+  page('/projects/', pages.projectsIndex(ctx), { file: 'projects', title: 'Projects', sub: `${projectPages.length} of them, newest first` });
+  projectPages.forEach((e, i) => page(`/projects/${e.r.name}/`, pages.projectPage(ctx, e, projectPages[i - 1], projectPages[i + 1]), { file: `projects-${e.r.name}`, title: e.title, sub: e.p.one, kind: 'Project' }));
+  page('/writing/', pages.writingIndex(ctx), { file: 'writing', title: 'Writing', sub: `${posts.length} posts` });
   posts.forEach((p, i) => page(`/writing/${p.slug}/`, pages.postPage(ctx, p, posts[i - 1], posts[i + 1]), { file: `writing-${p.slug}`, title: p.title, sub: '', kind: 'Writing' }));
-  page('/archive/', pages.archivePage(ctx), { file: 'archive', title: 'Past versions', sub: 'Every earlier version of this site, still served', big: true });
+  page('/archive/', pages.archivePage(ctx), { file: 'archive', title: 'Older versions', sub: 'Every earlier version of this site' });
 
   await mkdir(join(dist, 'og'), { recursive: true });
   for (const { path, html, og } of out) {
