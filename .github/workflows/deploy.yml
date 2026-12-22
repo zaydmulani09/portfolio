@@ -17,6 +17,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  keepalive:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Stop GitHub from pausing the schedule after 60 quiet days
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT repos/${{ github.repository }}/actions/workflows/deploy.yml/enable
+
   build:
     runs-on: ubuntu-latest
     steps:
@@ -29,8 +40,8 @@ jobs:
 
       - run: npm ci
 
-      - name: Check the explorer math
-        run: node build/check.mjs
+      - name: Check the explorer math and the repo filter
+        run: node build/check.mjs && node build/auto-check.mjs
 
       - name: Build
         env:
